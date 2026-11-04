@@ -28,3 +28,5 @@ metrics_dashboard/vite.config.ts.timestamp-*
 metrics_dashboard/src/lib/data/
 
 __pycache__
+
+build/
