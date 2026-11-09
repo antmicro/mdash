@@ -3,12 +3,16 @@
 
 # Unit normalization: converts values between compatible units
 
+import logging
 import re
+import warnings
 from functools import cache
 
 from pint import UnitRegistry
 from pint.errors import PintError
 from pytimeparse2 import parse as parse_duration
+
+log = logging.getLogger(__name__)
 
 ureg = UnitRegistry()
 
@@ -24,11 +28,21 @@ def is_number(value):
 
 
 def is_duration(unit):
-    return DURATION_UNIT.fullmatch(unit) is not None
+    return unit is not None and DURATION_UNIT.fullmatch(unit) is not None
 
 
 def rounded(value, precision=PRECISION):
     return float(f"{value:.{precision}g}")
+
+
+def parse_time(value, unit):
+    if not isinstance(value, str):
+        warnings.warn(f"Expected a duration string for unit '{unit}', got {value!r}", stacklevel=2)
+        return None
+    seconds = parse_duration(value)
+    if seconds is None:
+        warnings.warn(f"Unknown duration format '{value}'", stacklevel=2)
+    return seconds
 
 
 @cache
@@ -43,44 +57,38 @@ def is_supported(unit):
     return unit == "" or is_duration(unit) or quantity(unit) is not None
 
 
-def stored_unit(src, tgt):
-    # No target: the source unit is kept (durations are parsed to seconds)
-    if tgt is None:
-        return "s" if is_duration(src) else src
-    if src == "" and tgt:
-        raise ValueError(f"no source unit for the target unit '{tgt}'")
-    return tgt
-
-
 def normalize(value, src, dst, precision=PRECISION):
-    # Convert duration to seconds
-    if is_duration(src):
-        if not isinstance(value, str):
-            raise ValueError(f"Expected a duration string for unit '{src}', got {value!r}")
-        seconds = parse_duration(value)
-        if seconds is None:
-            raise ValueError(f"Unknown duration format '{value}'")
-        value, src = rounded(seconds, precision), "s"
-
+    if value is None:
+        return None
     # No conversion needed
     if src == dst:
         return value
     if not is_number(value):
-        raise ValueError(f"Cannot convert non-numeric value {value!r} from '{src}' to '{dst}'")
+        warnings.warn(
+            f"Cannot convert non-numeric value {value!r} from '{src}' to '{dst}'", stacklevel=2
+        )
+        return None
 
     src_q = quantity(src)
     dst_q = quantity(dst) if dst else ureg.Quantity(1)
 
-    for unit, q in ((src, src_q), (dst, dst_q)):
-        if q is None:
-            raise ValueError(f"Cannot convert '{src}' to '{dst}': unit '{unit}' is not supported")
+    if None in [src_q, dst_q]:
+        warnings.warn(f"Cannot convert '{src}' to '{dst}'", stacklevel=2)
+        return None
 
     try:
         return rounded((value * src_q / dst_q).to("dimensionless").magnitude, precision)
     except PintError as e:
-        raise ValueError(f"Cannot convert unit '{src}' to '{dst or 'unitless'}': {e}") from e
+        warnings.warn(f"Cannot convert unit '{src}' to '{dst or 'unitless'}': {e}", stacklevel=2)
+        return None
 
 
 def convert(value, src, tgt, precision=PRECISION):
-    unit = stored_unit(src, tgt)
+    if src is None:
+        src = tgt
+    elif is_duration(src):
+        value, src = parse_time(value, src), "s"
+        if value is not None:
+            value = rounded(value, precision)
+    unit = src if tgt is None else tgt
     return normalize(value, src, unit, precision), unit
