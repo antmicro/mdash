@@ -27,8 +27,8 @@ def is_duration(unit):
     return DURATION_UNIT.fullmatch(unit) is not None
 
 
-def rounded(value):
-    return float(f"{value:.{PRECISION}g}")
+def rounded(value, precision=PRECISION):
+    return float(f"{value:.{precision}g}")
 
 
 @cache
@@ -52,7 +52,7 @@ def stored_unit(src, tgt):
     return tgt
 
 
-def normalize(value, src, dst):
+def normalize(value, src, dst, precision=PRECISION):
     # Convert duration to seconds
     if is_duration(src):
         if not isinstance(value, str):
@@ -60,7 +60,7 @@ def normalize(value, src, dst):
         seconds = parse_duration(value)
         if seconds is None:
             raise ValueError(f"Unknown duration format '{value}'")
-        value, src = rounded(seconds), "s"
+        value, src = rounded(seconds, precision), "s"
 
     # No conversion needed
     if src == dst:
@@ -76,11 +76,11 @@ def normalize(value, src, dst):
             raise ValueError(f"Cannot convert '{src}' to '{dst}': unit '{unit}' is not supported")
 
     try:
-        return rounded((value * src_q / dst_q).to("dimensionless").magnitude)
+        return rounded((value * src_q / dst_q).to("dimensionless").magnitude, precision)
     except PintError as e:
         raise ValueError(f"Cannot convert unit '{src}' to '{dst or 'unitless'}': {e}") from e
 
 
-def convert(value, src, tgt):
+def convert(value, src, tgt, precision=PRECISION):
     unit = stored_unit(src, tgt)
-    return normalize(value, src, unit), unit
+    return normalize(value, src, unit, precision), unit
