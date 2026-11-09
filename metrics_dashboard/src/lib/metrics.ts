@@ -528,7 +528,7 @@ export function pipelineBadge(status: PipelineStatus | undefined): Badge {
         failed: { variant: 'destructive', label: 'failed' },
         canceled: { variant: 'secondary', label: 'canceled' }
     };
-    return (status && pipelineBadges[status]) || { variant: 'outline', label: 'unknown' };
+    return (status && pipelineBadges[status]) || { variant: 'secondary', label: 'unknown' };
 }
 
 export type OverviewCard = {
