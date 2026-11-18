@@ -4,7 +4,7 @@
 import json
 import pytest
 import serialize_json as sj
-from helpers import REPOSITORY, VALIDATORS, run_metadata, write_json, write_run
+from helpers import REPOSITORY, VALIDATORS, run_metadata, write_config, write_json, write_run
 from unit_sources import compile_unit_types
 from validate_metrics import Config
 
@@ -168,6 +168,8 @@ def test_invalid_run_is_skipped(tmp_path, metrics, metadata, message, open_prs):
         ([5], ["main", 5], [["a", "x"], ["a", "y"]]),
         # Closed PRs are dropped along with their unique metrics
         ([7], ["main"], [["a", "x"]]),
+        # No open PRs
+        ([], ["main"], [["a", "x"]]),
     ],
 )
 @pytest.mark.parametrize("already_serialized", [False, True])
@@ -179,6 +181,29 @@ def test_only_open_prs_are_kept(tmp_path, open_prs, refs, metrics, already_seria
     data = serialize(tmp_path, runs, open_prs=open_prs)
     assert [r.get("name", r.get("number")) for r in data["refs"]] == refs
     assert [m["path"] for m in data["metrics"]] == metrics
+
+
+@pytest.mark.parametrize(
+    "args, refs",
+    [
+        ([], ["main", 5]),
+        (["--open-prs"], ["main"]),
+        (["--open-prs", "5"], ["main", 5]),
+    ],
+)
+def test_open_prs(tmp_path, monkeypatch, args, refs):
+    runs = [make_run(tmp_path, "m", {"x": 1}), make_run(tmp_path, "p", {"y": 2}, pr=5)]
+    serialize(tmp_path, runs)
+    config = write_config(
+        tmp_path / "config",
+        {**CONFIG.data, "unit_types_file": "units.json"},
+        UNIT_TYPES,
+    )
+    out = tmp_path / "out"
+    monkeypatch.setattr("sys.argv", ["serialize_json.py", "-o", str(out), "-c", str(config), *args])
+    sj.main()
+    data = json.loads((out / sj.DATA_FILE).read_text())
+    assert [r.get("name", r.get("number")) for r in data["refs"]] == refs
 
 
 # Only values without a target unit can differ in units between runs

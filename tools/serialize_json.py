@@ -333,7 +333,7 @@ def main():
     parser.add_argument(
         "--open-prs",
         type=int,
-        nargs="+",
+        nargs="*",
         metavar="PR",
         help="open PRs; PRs not on this list are removed from the serialized data",
     )
