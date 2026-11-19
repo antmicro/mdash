@@ -45,10 +45,24 @@ def parse_time(value, unit):
     return seconds
 
 
+# Leading scale of a source unit, e.g. "1" in "1um2", "1e-9" in "1e-9W", "10^3" in "10^3 pW"
+SCALE = re.compile(r"\s*(?:10(?:\^|\*\*)[+-]?\d+|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)")
+
+# Exponent written right after a unit name, e.g. "um2" (= "um^2")
+BARE_EXPONENT = re.compile(r"([^\W\d_]+)(\d+)")
+
+
+def canonical(unit):
+    """Rewrites unit notations pint does not parse, e.g. "1um2" -> "1um^2" """
+    scale = SCALE.match(unit)
+    split = scale.end() if scale else 0
+    return unit[:split] + BARE_EXPONENT.sub(r"\1^\2", unit[split:])
+
+
 @cache
 def quantity(unit):
     try:
-        return ureg.Quantity(unit)
+        return ureg.Quantity(canonical(unit))
     except Exception:
         return None
 
