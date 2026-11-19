@@ -25,8 +25,11 @@
     } = $props();
 </script>
 
+<!-- The menu is portaled to <body> below dialogs (z-index 50 < 70): raise it so it opens over the run details -->
 <AesirDropdown
     {items}
+    contentStyle="z-index: calc(var(--aesir-overlay-z-dialog, 70) + 1);"
+    matchTriggerWidth
     onselect={(item) => {
         const selected = runs.find((r) => r.value === item.value);
         if (selected) onselect(selected);
