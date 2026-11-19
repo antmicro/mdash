@@ -5,9 +5,13 @@
     import { AesirBadge, AesirButton, AesirCard, AesirIcon, AesirTable } from '#lib/aesir/src/index.js';
     import { Data } from '#lib/data.ts';
     import { overviewCards } from '#lib/metrics.ts';
+    import Details from '#lib/components/details.svelte';
 
     const cards = overviewCards(Data);
     const metricRows = Math.max(Data.config.overview?.length ?? 0, 1);
+
+    let detailsRef = $state<string | null>(null);
+    let detailsOpen = $state(false);
 
     const cardColumns = [
         { key: 'label', label: 'label' },
@@ -43,13 +47,27 @@
 
                 {#snippet footer()}
                     <span class="overview-card__updated">Last updated: <time>{card.updated}</time></span>
-                    <AesirButton size="sm" variant="outline">View details</AesirButton>
+                    <AesirButton
+                        size="sm"
+                        variant="outline"
+                        aria-label={`View details of ${card.title}`}
+                        onclick={() => {
+                            detailsRef = card.key;
+                            detailsOpen = true;
+                        }}>View details</AesirButton
+                    >
                 {/snippet}
             </AesirCard>
         {/each}
     </div>
 {:else}
     <p class="empty">No runs yet.</p>
+{/if}
+
+{#if detailsRef}
+    {#key detailsRef}
+        <Details refKey={detailsRef} bind:open={detailsOpen} />
+    {/key}
 {/if}
 
 <style>

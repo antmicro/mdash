@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 <script lang="ts">
-    import { AesirDropdown, AesirButton, AesirIcon, AesirCard, AesirTable, AesirSeparator } from '#lib/aesir/src/index.js';
+    import { AesirButton, AesirCard } from '#lib/aesir/src/index.js';
     import { Data } from '#lib/data.ts';
     import {
         diffRuns,
@@ -16,9 +16,11 @@
         type Section,
         type MetricDiff
     } from '#lib/metrics.ts';
-    import { alignColumns } from '#lib/aesir.ts';
 
+    import MetricTables from '#lib/components/metric-tables.svelte';
+    import RunPicker from '#lib/components/run-picker.svelte';
     import Summary from '#lib/components/summary.svelte';
+
     // Runs of every ref: the main branch first, newest first within a ref
     const refs = sortedRefs(Data).flatMap((ref) => {
         const runs = Data.runs.get(ref.key) ?? [];
@@ -66,19 +68,7 @@
 
 {#snippet versionPanel(title: string, run: Run, select: (run: Run) => void)}
     <AesirCard {title}>
-        <AesirDropdown
-            {items}
-            onselect={(item) => {
-                const selected = runs.find((r) => r.value === item.value);
-                if (selected) select(selected);
-            }}
-        >
-            {#snippet trigger(props)}
-                <AesirButton variant="outline" {...props} aria-label={`${title} run: ${runTitle(run)}`}
-                    >{runTitle(run)}<AesirIcon name="chevron-down" /></AesirButton
-                >
-            {/snippet}
-        </AesirDropdown>
+        <RunPicker label={title} {run} {runs} {items} {runTitle} onselect={select} />
     </AesirCard>
 {/snippet}
 
@@ -114,22 +104,7 @@
     </section>
 
     {#if compared}
-        <div class="comparison-table" use:alignColumns>
-            <section>
-                {#each groups as group (group.name)}
-                    <div class="subtable">
-                        <h3>{group.label}</h3>
-                        <AesirSeparator orientation="horizontal" />
-                        {#each group.sections as section (section.key)}
-                            {#if section.label}
-                                <h4>{section.label}</h4>
-                            {/if}
-                            <AesirTable columns={compColumns} rows={toRows(group, section)} variant="striped" density="compact" />
-                        {/each}
-                    </div>
-                {/each}
-            </section>
-        </div>
+        <MetricTables {groups} columns={compColumns} {toRows} />
     {/if}
 </div>
 
@@ -185,22 +160,6 @@
     @media (max-width: 640px) {
         .version-grid {
             grid-template-columns: 1fr;
-        }
-    }
-
-    .subtable {
-        margin: 0 0 var(--ds-spacing-12) 0;
-    }
-
-    :global {
-        .comparison-table table {
-            table-layout: fixed;
-            width: 100%;
-        }
-
-        .comparison-table.measuring table {
-            table-layout: auto;
-            width: auto;
         }
     }
 </style>

@@ -531,6 +531,36 @@ export function summaryRows(ref: string, dataset: Dataset, run: Run, keys: reado
     });
 }
 
+// Run details (for details component)
+
+export type RunParam = { metric: Metric; value: Param };
+
+// Every metric reported by the run
+export function runParams(dataset: Dataset, run: Run): RunParam[] {
+    return (dataset.metrics.get(run.ref) ?? []).flatMap((metric) => {
+        const value = valueAt(metric, run.index);
+        return value === null ? [] : [{ metric, value }];
+    });
+}
+
+// Metadata fields of the run details with default labels
+const DETAIL_FIELDS: readonly (readonly [string, string])[] = [
+    ['@current_commit', 'Commit'],
+    ['@commit_message', 'Commit message'],
+    ['@date', 'Date'],
+    ['@source_branch', 'Branch'],
+    ['@target_branch', 'Target branch']
+];
+
+export function metadataRows(dataset: Dataset, run: Run): SummaryRow[] {
+    return DETAIL_FIELDS.flatMap(([key, label]) => {
+        const value = metadataValue(run.metadata, key);
+        if (value === undefined || value === null) return [];
+        const unit = dataset.config.units?.[key] ?? '';
+        return [{ key, label: dataset.config.labels[key] ?? label, value: formatParam(value, unit).trim() }];
+    });
+}
+
 // Overview
 
 export type Badge = { variant: 'success' | 'warning' | 'destructive' | 'secondary' | 'outline'; label: string };
