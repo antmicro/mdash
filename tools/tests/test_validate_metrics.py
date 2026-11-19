@@ -14,6 +14,7 @@ UNIT_TYPES = {"a.x": "time"}
 CONFIG = vm.Config(
     data={
         "repository": REPOSITORY,
+        "main_branch": "develop",
         "labels": {"a": "A"},
         "unit_types_file": "unit_types.json",
         "unit_types": {"time": "s"},
@@ -76,6 +77,7 @@ def test_load_config(tmp_path):
         (None, {}),  # Missing file
         ([], {}),
         ({**CONFIG.data, "labels": []}, {k: v for k, v in CONFIG.data.items() if k != "labels"}),
+        ({**CONFIG.data, "main_branch": ""}, {k: v for k, v in CONFIG.data.items() if k != "main_branch"}),
         # No unit types: no unit type patterns
         ({"repository": REPOSITORY}, {"repository": REPOSITORY}),
     ],

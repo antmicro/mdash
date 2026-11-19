@@ -5,12 +5,12 @@
     import type { Action } from 'svelte/action';
     import { AesirCollapsible } from '#lib/aesir/src/index.js';
     import { Data } from '#lib/data.ts';
-    import { dateAxis, groupByCategory, MAIN_REF, seriesFor, valueAxis, type Series } from '#lib/metrics.ts';
+    import { dateAxis, groupByCategory, seriesFor, valueAxis, type Series } from '#lib/metrics.ts';
     import { plot } from '#lib/plot.ts';
     import Summary from '#lib/components/summary.svelte';
     const axis = dateAxis();
-    const groups = groupByCategory(seriesFor(MAIN_REF, Data, axis) ?? [], (s) => s.path, Data.config);
-    const latest = Data.runs.get(MAIN_REF)?.[0];
+    const groups = groupByCategory(seriesFor(Data.main, Data, axis) ?? [], (s) => s.path, Data.config);
+    const latest = Data.runs.get(Data.main)?.[0];
 
     // Render plot only on request (expand collapsible)
     const mountPlot: Action<HTMLElement, Series<Date>> = (node, s) => {

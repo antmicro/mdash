@@ -9,7 +9,8 @@
         formatDiff,
         formatValues,
         groupByCategory,
-        MAIN_REF,
+        refTitle,
+        sortedRefs,
         type Run,
         type Group,
         type Section,
@@ -18,7 +19,21 @@
     import { alignColumns } from '#lib/aesir.ts';
 
     import Summary from '#lib/components/summary.svelte';
-    const runs = Data.runs.get(MAIN_REF) ?? [];
+    // Runs of every ref: the main branch first, newest first within a ref
+    const refs = sortedRefs(Data).flatMap((ref) => {
+        const runs = Data.runs.get(ref.key) ?? [];
+        return runs.length ? [{ ...ref, title: refTitle(ref), runs }] : [];
+    });
+    const runs = refs.flatMap((ref) => ref.runs);
+    const titles = new Map(refs.map((ref) => [ref.key, ref.title]));
+    const runTitle = (run: Run) => `${titles.get(run.ref)} · ${run.label}`;
+
+    // Runs grouped under their branch or PR
+    const items = refs.flatMap((ref, i) => [
+        ...(i ? [{ type: 'separator' as const }] : []),
+        { type: 'label' as const, label: ref.title },
+        ...ref.runs.map((run) => ({ label: run.label, value: run.value }))
+    ]);
 
     // Compare the newest run against the one before it as default
     let target = $state.raw(runs[0]);
@@ -26,7 +41,7 @@
     // The selection is compared upon button click
     let compared = $state.raw<{ target: Run; base: Run } | null>(null);
 
-    let diffs = $derived(compared ? diffRuns(Data.metrics.get(MAIN_REF) ?? [], compared.base.index, compared.target.index) : []);
+    let diffs = $derived(compared ? diffRuns(Data, compared.base, compared.target) : []);
     let groups = $derived(groupByCategory(diffs, (d) => d.metric.path, Data.config));
 
     const compColumns = [
@@ -52,15 +67,15 @@
 {#snippet versionPanel(title: string, run: Run, select: (run: Run) => void)}
     <AesirCard {title}>
         <AesirDropdown
-            items={runs}
+            {items}
             onselect={(item) => {
                 const selected = runs.find((r) => r.value === item.value);
                 if (selected) select(selected);
             }}
         >
             {#snippet trigger(props)}
-                <AesirButton variant="outline" {...props} aria-label={`${title} run: ${run.label}`}
-                    >{run.label}<AesirIcon name="chevron-down" /></AesirButton
+                <AesirButton variant="outline" {...props} aria-label={`${title} run: ${runTitle(run)}`}
+                    >{runTitle(run)}<AesirIcon name="chevron-down" /></AesirButton
                 >
             {/snippet}
         </AesirDropdown>

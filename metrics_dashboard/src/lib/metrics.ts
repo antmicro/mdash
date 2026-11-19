@@ -13,6 +13,8 @@ export type Param = number | string | boolean | null | readonly Param[] | { read
 // Shapes produced by serialize_json.py, validated on the Python side
 
 export type Config = {
+    // Branch shown by default across the views, DEFAULT_MAIN_BRANCH if not set
+    main_branch?: string;
     labels: Readonly<Record<string, string>>;
     // Display units of metadata fields ('@...')
     units?: Readonly<Record<string, string>>;
@@ -78,19 +80,23 @@ export type Metric = {
 };
 
 export type Run = {
-    // Index into the metric columns
+    // Key of the ref the run belongs to
+    ref: string;
+    // Index into the ref's metric columns
     index: number;
     id: number;
     metadata: Metadata;
     date: Date | null;
     commit: string;
     label: string;
-    // Item value for dropdown
+    // Item value for dropdown, unique across the refs
     value: string;
 };
 
 export type Dataset = {
     config: Config;
+    // Key of the main branch's ref
+    main: string;
     // Keyed by refKey()
     refs: readonly (Ref & { key: string })[];
     // Newest first
@@ -191,8 +197,11 @@ export function refKey(ref: Ref): string {
     return ref.kind === 'pr' ? `pr/${ref.number}` : `branch/${ref.name}`;
 }
 
-// The main branch (default across the views)
-export const MAIN_REF = refKey({ kind: 'branch', name: 'main' });
+export function refTitle(ref: Ref): string {
+    return ref.kind === 'pr' ? `PR #${ref.number}` : ref.name;
+}
+
+export const DEFAULT_MAIN_BRANCH = 'main';
 
 export function buildDataset(raw: RawData, config: Config): Dataset {
     const refs = raw.refs.map((r) => {
@@ -218,24 +227,26 @@ export function buildDataset(raw: RawData, config: Config): Dataset {
         raw.refs.map((it, i) => [
             refs[i].key,
             it.runs
-                .map(({ id, metadata }, index) => {
+                .map(({ id, metadata }, index): Run => {
                     const date = parseDate(metadata.date);
                     const commit = metadata.current_commit;
                     return {
+                        ref: refs[i].key,
                         index,
                         id,
                         metadata,
                         date,
                         commit,
                         label: `${date ? metadata.date.trim() : `Run ${id}`} · ${commit}`,
-                        value: String(index)
+                        value: `${refs[i].key}#${index}`
                     };
                 })
                 .sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity))
         ])
     );
 
-    return { config, refs, runs, metrics, byKey };
+    const main = refKey({ kind: 'branch', name: config.main_branch || DEFAULT_MAIN_BRANCH });
+    return { config, main, refs, runs, metrics, byKey };
 }
 
 // Parsing / formatting
@@ -464,10 +475,13 @@ export function percentChange(base: number, target: number): number | null {
     return ((target - base) / Math.abs(base)) * 100;
 }
 
-export function diffRuns(metrics: readonly Metric[], baseRun: number, targetRun: number): MetricDiff[] {
-    return metrics.flatMap((metric) => {
-        const base = numberAt(metric, baseRun);
-        const target = numberAt(metric, targetRun);
+// Metrics reported by both runs, which can belong to different refs
+export function diffRuns(dataset: Dataset, baseRun: Run, targetRun: Run): MetricDiff[] {
+    const baseMetrics = dataset.byKey.get(baseRun.ref);
+    return (dataset.metrics.get(targetRun.ref) ?? []).flatMap((metric) => {
+        const baseMetric = baseMetrics?.get(metric.key);
+        const base = baseMetric ? numberAt(baseMetric, baseRun.index) : null;
+        const target = numberAt(metric, targetRun.index);
         if (base === null || target === null) return [];
         return [{ metric, base, target }];
     });
@@ -547,32 +561,34 @@ export type OverviewCard = {
 function compareRefs(dataset: Dataset, a: Ref & { key: string }, b: Ref & { key: string }): number {
     if (a.kind !== b.kind) return a.kind === 'branch' ? -1 : 1;
     if (a.kind === 'branch' && b.kind === 'branch') {
-        if (a.key === MAIN_REF || b.key === MAIN_REF) return a.key === MAIN_REF ? -1 : 1;
+        if (a.key === dataset.main || b.key === dataset.main) return a.key === dataset.main ? -1 : 1;
         return a.name.localeCompare(b.name);
     }
     const time = (ref: string) => dataset.runs.get(ref)?.[0]?.date?.getTime() ?? -Infinity;
     return time(b.key) - time(a.key) || (b as { number: number }).number - (a as { number: number }).number;
 }
 
+export function sortedRefs(dataset: Dataset): (Ref & { key: string })[] {
+    return [...dataset.refs].sort((a, b) => compareRefs(dataset, a, b));
+}
+
 export function overviewCards(dataset: Dataset): OverviewCard[] {
-    return [...dataset.refs]
-        .sort((a, b) => compareRefs(dataset, a, b))
-        .flatMap((ref) => {
-            const latest = dataset.runs.get(ref.key)?.[0];
-            if (!latest) return [];
-            const { metadata } = latest;
-            return [
-                {
-                    key: ref.key,
-                    title: ref.kind === 'pr' ? `PR #${ref.number}` : ref.name,
-                    description: ref.kind === 'pr' ? metadata.pr_title : undefined,
-                    url: metadata.url,
-                    badge: pipelineBadge(metadata.pipeline_status),
-                    updated: metadata.date,
-                    rows: summaryRows(ref.key, dataset, latest, dataset.config.overview, true)
-                }
-            ];
-        });
+    return sortedRefs(dataset).flatMap((ref) => {
+        const latest = dataset.runs.get(ref.key)?.[0];
+        if (!latest) return [];
+        const { metadata } = latest;
+        return [
+            {
+                key: ref.key,
+                title: refTitle(ref),
+                description: ref.kind === 'pr' ? metadata.pr_title : undefined,
+                url: metadata.url,
+                badge: pipelineBadge(metadata.pipeline_status),
+                updated: metadata.date,
+                rows: summaryRows(ref.key, dataset, latest, dataset.config.overview, true)
+            }
+        ];
+    });
 }
 
 // Value of a latest-reported metric (path) or a metadata field
