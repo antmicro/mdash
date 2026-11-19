@@ -42,6 +42,8 @@ export type Metadata = {
     readonly url?: string;
     readonly target_repository?: string;
     readonly pipeline_status?: PipelineStatus;
+    // Variant of the design
+    readonly configuration?: string;
     readonly [key: string]: Param | undefined;
 };
 
@@ -88,6 +90,7 @@ export type Run = {
     metadata: Metadata;
     date: Date | null;
     commit: string;
+    configuration: Configuration;
     label: string;
     // Item value for dropdown, unique across the refs
     value: string;
@@ -129,10 +132,14 @@ export type ValueAxis = {
     ticks?: number[];
 };
 
+export type Configuration = string | null;
+
 export type Point<X extends XValue = XValue> = {
     x: X;
     param: number;
     category: string;
+    // Lines are drawn per configuration
+    configuration: string;
 };
 
 export type Series<X extends XValue = XValue> = Metric & { data: Point<X>[] };
@@ -203,6 +210,18 @@ export function refTitle(ref: Ref): string {
 
 export const DEFAULT_MAIN_BRANCH = 'main';
 
+function configurationOf(metadata: Metadata): Configuration {
+    const configuration = metadata.configuration;
+    return typeof configuration === 'string' && configuration.trim() ? configuration.trim() : null;
+}
+
+export function latestRuns(dataset: Dataset, ref: string): Run[] {
+    const latest = new Map<Configuration, Run>();
+    // Runs are newest first
+    for (const run of dataset.runs.get(ref) ?? []) if (!latest.has(run.configuration)) latest.set(run.configuration, run);
+    return [...latest.values()].sort((a, b) => (a.configuration ?? '').localeCompare(b.configuration ?? ''));
+}
+
 export function buildDataset(raw: RawData, config: Config): Dataset {
     const refs = raw.refs.map((r) => {
         const ref: Ref = r.kind === 'pr' ? { kind: 'pr', number: r.number } : { kind: 'branch', name: r.name };
@@ -230,6 +249,7 @@ export function buildDataset(raw: RawData, config: Config): Dataset {
                 .map(({ id, metadata }, index): Run => {
                     const date = parseDate(metadata.date);
                     const commit = metadata.current_commit;
+                    const configuration = configurationOf(metadata);
                     return {
                         ref: refs[i].key,
                         index,
@@ -237,7 +257,8 @@ export function buildDataset(raw: RawData, config: Config): Dataset {
                         metadata,
                         date,
                         commit,
-                        label: `${date ? metadata.date.trim() : `Run ${id}`} · ${commit}`,
+                        configuration,
+                        label: [date ? metadata.date.trim() : `Run ${id}`, commit, configuration].filter(Boolean).join(' · '),
                         value: `${refs[i].key}#${index}`
                     };
                 })
@@ -447,10 +468,10 @@ export function seriesFor<X extends XValue>(ref: string, dataset: Dataset, axis:
     const runs = dataset.runs.get(ref);
     if (!runs || (axis.key !== undefined && !dataset.byKey.get(ref)?.has(axis.key))) return null;
 
-    const xs: [number, X][] = [];
+    const xs: [number, X, string][] = [];
     for (const run of runs) {
         const x = axis.x(run);
-        if (isValidX(x)) xs.push([run.index, x]);
+        if (isValidX(x)) xs.push([run.index, x, run.configuration ?? '']);
         else console.warn(`Skipping run ${run.id}: no valid '${axis.label}' value`);
     }
     xs.sort((a, b) => compareX(a[1], b[1]));
@@ -459,9 +480,9 @@ export function seriesFor<X extends XValue>(ref: string, dataset: Dataset, axis:
         .filter((m) => m.key !== axis.key && isPlottable(m, dataset.config))
         .map((metric) => {
             const category = categoryLabel(dataset.config, metric.path.slice(0, -1));
-            const data = xs.flatMap(([run, x]) => {
+            const data = xs.flatMap(([run, x, configuration]) => {
                 const param = numberAt(metric, run);
-                return param === null ? [] : [{ x, param, category }];
+                return param === null ? [] : [{ x, param, category, configuration }];
             });
             return { ...metric, data };
         })
@@ -545,6 +566,7 @@ export function runParams(dataset: Dataset, run: Run): RunParam[] {
 
 // Metadata fields of the run details with default labels
 const DETAIL_FIELDS: readonly (readonly [string, string])[] = [
+    ['@configuration', 'Configuration'],
     ['@current_commit', 'Commit'],
     ['@commit_message', 'Commit message'],
     ['@date', 'Date'],
@@ -577,6 +599,9 @@ export function pipelineBadge(status: PipelineStatus | undefined): Badge {
 
 export type OverviewCard = {
     key: string;
+    // The card's branch or PR (refKey) and configuration
+    ref: string;
+    configuration: Configuration;
     title: string;
     // PR title, none for branches
     description?: string;
@@ -602,23 +627,24 @@ export function sortedRefs(dataset: Dataset): (Ref & { key: string })[] {
     return [...dataset.refs].sort((a, b) => compareRefs(dataset, a, b));
 }
 
+// One card per branch or PR and configuration; latest run
 export function overviewCards(dataset: Dataset): OverviewCard[] {
-    return sortedRefs(dataset).flatMap((ref) => {
-        const latest = dataset.runs.get(ref.key)?.[0];
-        if (!latest) return [];
-        const { metadata } = latest;
-        return [
-            {
-                key: ref.key,
-                title: refTitle(ref),
+    return sortedRefs(dataset).flatMap((ref) =>
+        latestRuns(dataset, ref.key).map((latest) => {
+            const { metadata, configuration } = latest;
+            return {
+                key: `${ref.key}#${configuration ?? ''}`,
+                ref: ref.key,
+                configuration,
+                title: [refTitle(ref), configuration].filter(Boolean).join(' · '),
                 description: ref.kind === 'pr' ? metadata.pr_title : undefined,
                 url: metadata.url,
                 badge: pipelineBadge(metadata.pipeline_status),
                 updated: metadata.date,
                 rows: summaryRows(ref.key, dataset, latest, dataset.config.overview, true)
-            }
-        ];
-    });
+            };
+        })
+    );
 }
 
 // Value of a latest-reported metric (path) or a metadata field

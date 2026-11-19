@@ -55,6 +55,9 @@ export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: Valu
     const tickFormat = xTickFormat(s, axis);
     const { sm, md, lineHeight } = aesirTokens();
     const xLabelOffset = PLOT_TICK_AREA + md;
+    // One line per configuration, colored and with a legend if there's more than one
+    const split = new Set(s.data.map((d) => d.configuration)).size > 1;
+    const color = split ? 'configuration' : 'var(--ds-accent)';
 
     return Plot.plot({
         inset: md,
@@ -70,6 +73,8 @@ export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: Valu
             labelOffset: xLabelOffset,
             tickFormat
         },
+
+        color: split ? { legend: true } : undefined,
 
         y: {
             // Explicit ticks span the domain themselves
@@ -89,13 +94,14 @@ export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: Valu
                 : Plot.lineY(s.data, {
                       x: 'x',
                       y: 'param',
-                      stroke: 'var(--ds-accent)'
+                      z: 'configuration',
+                      stroke: color
                   }),
 
             Plot.dot(s.data, {
                 x: 'x',
                 y: 'param',
-                fill: 'var(--ds-accent)',
+                fill: color,
 
                 tip: {
                     format: {
@@ -108,7 +114,8 @@ export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: Valu
 
                     channels: {
                         Value: 'param',
-                        Category: 'category'
+                        Category: 'category',
+                        ...(split ? { Configuration: 'configuration' } : {})
                     }
                 }
             })

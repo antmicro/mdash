@@ -55,6 +55,7 @@ def test_invalid_schema(tmp_path):
     [
         ({**run_metadata(), "pipeline_status": 4}, r"^metadata schema: pipeline_status: 4 is not"),
         ({**run_metadata(), "is_pr": True}, r"^metadata schema: <root>: '\w+' is a required"),
+        ({**run_metadata(), "configuration": ""}, r"^metadata schema: configuration: '' should be non-empty"),
     ],
 )
 def test_schema_errors(metadata, message):

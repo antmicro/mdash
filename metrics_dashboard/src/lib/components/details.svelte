@@ -11,6 +11,7 @@
         pipelineBadge,
         refTitle,
         runParams,
+        type Configuration,
         type Group,
         type Run,
         type RunParam,
@@ -19,11 +20,11 @@
     import MetricTables from '#lib/components/metric-tables.svelte';
     import RunPicker from '#lib/components/run-picker.svelte';
 
-    // Details of the runs of one branch or PR, opened on its latest run
-    let { refKey, open = $bindable(false) }: { refKey: string; open?: boolean } = $props();
+    // Details of the runs of one branch or PR and configuration, opened on its latest run
+    let { refKey, configuration = null, open = $bindable(false) }: { refKey: string; configuration?: Configuration; open?: boolean } = $props();
 
     let ref = $derived(Data.refs.find((r) => r.key === refKey));
-    let runs = $derived(Data.runs.get(refKey) ?? []);
+    let runs = $derived((Data.runs.get(refKey) ?? []).filter((r) => r.configuration === configuration));
     let picked = $state.raw<Run | null>(null);
     let run = $derived(picked && picked.ref === refKey ? picked : runs[0]);
 
@@ -49,7 +50,13 @@
         }));
 </script>
 
-<AesirDialog bind:open title={ref ? refTitle(ref) : refKey} description={run?.metadata.pr_title} closeLabel="Close run details" class="run-details">
+<AesirDialog
+    bind:open
+    title={[ref ? refTitle(ref) : refKey, configuration].filter(Boolean).join(' · ')}
+    description={run?.metadata.pr_title}
+    closeLabel="Close run details"
+    class="run-details"
+>
     {#if run}
         <div class="run-details__toolbar">
             <RunPicker label="Details" {run} {runs} onselect={(r) => (picked = r)} />

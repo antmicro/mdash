@@ -4,13 +4,13 @@
 <script lang="ts">
     import { AesirBadge, AesirButton, AesirCard, AesirIcon, AesirTable } from '#lib/aesir/src/index.js';
     import { Data } from '#lib/data.ts';
-    import { overviewCards } from '#lib/metrics.ts';
+    import { overviewCards, type OverviewCard } from '#lib/metrics.ts';
     import Details from '#lib/components/details.svelte';
 
     const cards = overviewCards(Data);
     const metricRows = Math.max(Data.config.overview?.length ?? 0, 1);
 
-    let detailsRef = $state<string | null>(null);
+    let detailsCard = $state.raw<OverviewCard | null>(null);
     let detailsOpen = $state(false);
 
     const cardColumns = [
@@ -52,7 +52,7 @@
                         variant="outline"
                         aria-label={`View details of ${card.title}`}
                         onclick={() => {
-                            detailsRef = card.key;
+                            detailsCard = card;
                             detailsOpen = true;
                         }}>View details</AesirButton
                     >
@@ -64,9 +64,9 @@
     <p class="empty">No runs yet.</p>
 {/if}
 
-{#if detailsRef}
-    {#key detailsRef}
-        <Details refKey={detailsRef} bind:open={detailsOpen} />
+{#if detailsCard}
+    {#key detailsCard.key}
+        <Details refKey={detailsCard.ref} configuration={detailsCard.configuration} bind:open={detailsOpen} />
     {/key}
 {/if}
 
