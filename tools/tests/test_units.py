@@ -6,7 +6,7 @@ import units as u
 
 UNKNOWN_UNIT = r"^Cannot convert '"
 INCOMPATIBLE_UNITS = r"^Cannot convert unit '"
-
+NON_NUMERIC_CONVERT = r"^Cannot convert non-numeric"
 
 @pytest.mark.parametrize(
     "src",
@@ -88,18 +88,14 @@ def test_missing_src_or_tgt_unit(value, src, tgt, expected):
         (1, "m", "s", INCOMPATIBLE_UNITS),
         (3, "m", "", INCOMPATIBLE_UNITS),
         ("1:00:00", "h:m:s", "m", INCOMPATIBLE_UNITS),
+        ("abc", "m", "mm", NON_NUMERIC_CONVERT),
+        (True, "m", "mm", NON_NUMERIC_CONVERT),
+        ([1], "m", "mm", NON_NUMERIC_CONVERT),
     ],
 )
 def test_unconvertible(value, src, tgt, message):
-    with pytest.warns(UserWarning, match=message):
+    with pytest.raises(ValueError, match=message):
         assert u.convert(value, src, tgt) == (None, tgt)
-
-
-@pytest.mark.parametrize("value", ["abc", True, [1]])
-def test_non_numeric_value_for_numeric_unit(value):
-    with pytest.warns(UserWarning, match="non-numeric"):
-        assert u.convert(value, "m", "mm") == (None, "mm")
-
 
 @pytest.mark.parametrize(
     "value, message",

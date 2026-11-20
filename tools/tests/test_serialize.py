@@ -106,10 +106,8 @@ def test_renormalize_unconvertible():
     units = {("a", "x"): "m"}
     refs = {"main": {"columns": {("a", "x"): [1]}}}
 
-    with pytest.warns(UserWarning, match="Cannot convert unit 'm' to 's'"):
+    with pytest.raises(ValueError, match=r"Cannot convert"):
         sj.renormalize(units, refs, CONFIG)
-    assert units == {("a", "x"): "s"}
-    assert refs == {"main": {"columns": {("a", "x"): [None]}}}
 
 
 def test_write_config_keeps_only_dashboard_keys(tmp_path):
@@ -149,9 +147,9 @@ def test_re_adding_the_same_run_is_a_noop(tmp_path):
     "metrics, metadata, message",
     [
         ({"a": 1}, run_metadata(), "metrics schema"),  # 'a' isn't a category
-        ({"a": {"x": 1}}, None, "Cannot read the run"),  # No metadata file
-        ({"a": {"x": 1}}, "{not json", "Missing metadata keys"),
-        ({"a": {"x": 1}}, {"is_pr": True}, "Missing metadata keys"),
+        ({"a": {"x": 1}, "units": {"time": "s"}}, None, "Cannot read the run"),  # No metadata file
+        ({"a": {"x": 1}, "units": {"time": "s"}}, "{not json", "Missing metadata keys"),
+        ({"a": {"x": 1}, "units": {"time": "s"}}, {"is_pr": True}, "Missing metadata keys"),
     ],
 )
 @pytest.mark.parametrize("open_prs", [None, [5]])

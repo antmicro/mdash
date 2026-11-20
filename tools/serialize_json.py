@@ -229,7 +229,11 @@ def read_run(input_file, validators, config):
         return None
 
     metadata = load_json_content(metadata_content)
-    values = validate_run(load_json_content(content), metadata, validators, config)
+    try:
+        values = validate_run(load_json_content(content), metadata, validators, config)
+    except ValueError as e:
+        values = None
+        warnings.warn(f"Cannot validate the run: {e}", stacklevel=2)
 
     if not values:
         return None
@@ -270,6 +274,7 @@ def serialize_json(output_dir, input_files, config, validators, open_prs=None):
 
         run = read_run(input_file, validators, config)
         if not run:
+            warnings.warn(f"Skipping run: {input_file}", stacklevel=2)
             continue
 
         run_ref, run_id, values, metadata = run
@@ -289,7 +294,11 @@ def serialize_json(output_dir, input_files, config, validators, open_prs=None):
         for path, (value, unit) in list(values.items()):
             stored = units.setdefault(path, unit)
             if stored != unit:
-                value, _ = convert(value, unit, stored)  # None + warning if incompatible
+                try:
+                    value, _ = convert(value, unit, stored)
+                except ValueError as e:
+                    value = None
+                    warnings.warn(f"Skipping value for {path}: {e}", stacklevel=2)
                 values[path] = (value, stored)
             columns.setdefault(path, [None] * len(runs))
 

@@ -78,23 +78,18 @@ def normalize(value, src, dst, precision=PRECISION):
     if src == dst:
         return value
     if not is_number(value):
-        warnings.warn(
-            f"Cannot convert non-numeric value {value!r} from '{src}' to '{dst}'", stacklevel=2
-        )
-        return None
+        raise ValueError(f"Cannot convert non-numeric value {value!r} from '{src}' to '{dst}'")
 
     src_q = quantity(src)
     dst_q = quantity(dst) if dst else ureg.Quantity(1)
 
     if None in [src_q, dst_q]:
-        warnings.warn(f"Cannot convert '{src}' to '{dst}'", stacklevel=2)
-        return None
+        raise ValueError(f"Cannot convert '{src}' to '{dst}'")
 
     try:
         return rounded((value * src_q / dst_q).to("dimensionless").magnitude, precision)
     except PintError as e:
-        warnings.warn(f"Cannot convert unit '{src}' to '{dst or 'unitless'}': {e}", stacklevel=2)
-        return None
+        raise ValueError(f"Cannot convert unit '{src}' to '{dst or 'unitless'}': {e}") from e
 
 
 def convert(value, src, tgt, precision=PRECISION):
