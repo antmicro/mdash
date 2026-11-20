@@ -67,15 +67,16 @@ def source_id(*contents):
     return int.from_bytes(digest.digest()[:6], "big")
 
 
-def ref_key(ref):
+def ref_key(ref, no_strict=False):
     ref_key = None
     try:
         ref_key = (ref["kind"], ref["number"] if ref["kind"] == "pr" else ref["name"])
     except (KeyError, TypeError) as e:
-        warnings.warn(
-            f"Cannot associate metrics with any ref. Missing kind or number/name: {e!r}",
-            stacklevel=2,
-        )
+        error_msg = f"Cannot associate metrics with any ref. Missing kind or number/name: {e!r}"
+        if no_strict:
+            warnings.warn(error_msg, stacklevel=2)
+        else:
+            raise ValueError(error_msg)
     return ref_key
 
 
@@ -104,17 +105,9 @@ def ref_name(ref):
     return name
 
 
-def list_in(raw, key):
-    value = raw.get(key, [])
-    if isinstance(value, list):
-        return value
-    warnings.warn(f"{DATA_FILE}: dropped '{key}', it isn't a list", stacklevel=2)
-    return []
-
-
 # Ref with its runs and {path: column}, None if it's invalid. Invalid runs and columns are dropped.
 # paths: the path of each metric (None if it's invalid), aligned with the values of the ref
-def read_ref(raw, paths):
+def read_ref(raw, paths, no_strict=False):
     if not (
         isinstance(raw, dict) and all(isinstance(raw.get(k), list) for k in ("runs", "values"))
     ):
@@ -127,10 +120,11 @@ def read_ref(raw, paths):
         for i, run in enumerate(runs)
         if isinstance(run, dict) and "id" in run and isinstance(run.get("metadata"), dict)
     ]
-    if len(kept) < len(runs):
-        warnings.warn(
-            f"{DATA_FILE}: dropped {len(runs) - len(kept)} invalid run(s) of {ref}", stacklevel=2
-        )
+    invalid_run_msg = f"{len(runs) - len(kept)} invalid run(s) of {ref}"
+    if len(kept) < len(runs) and no_strict:
+        warnings.warn(f"{DATA_FILE}: dropped {invalid_run_msg}", stacklevel=2)
+    elif len(kept) < len(runs):
+        raise ValueError(f"{DATA_FILE}: {invalid_run_msg}")
 
     columns = {}
     for path, column in zip(paths, raw["values"]):
@@ -139,22 +133,39 @@ def read_ref(raw, paths):
         if isinstance(column, list) and len(column) == len(runs):
             columns[path] = [column[i] for i in kept]
         else:
-            warnings.warn(
-                f"{DATA_FILE}: dropped the invalid values of '{join(path)}' of {ref}", stacklevel=2
-            )
+            invalid_value_msg = f"invalid values of '{join(path)}' of {ref}"
+            if no_strict:
+                warnings.warn(f"{DATA_FILE}: dropped {invalid_value_msg}", stacklevel=2)
+            else:
+                raise ValueError(f"{DATA_FILE}: {invalid_value_msg}")
     return {**ref, "runs": [runs[i] for i in kept], "columns": columns}
 
 
 # ({path: unit}, {ref key: ref with its runs and {path: column}}) of the serialized data.
 # Invalid parts are dropped with a warning, unreadable data is treated as empty.
-def read_data(data_path):
+def read_data(data_path, no_strict=False):
+    def list_in(raw, key):
+        value = raw.get(key, [])
+        if isinstance(value, list):
+            return value
+        key_err_msg = f"'{key}', it isn't a list"
+        if no_strict:
+            warnings.warn(f"{DATA_FILE}: dropped {key_err_msg}", stacklevel=2)
+            return []
+        else:
+            raise ValueError(f"{DATA_FILE}: {key_err_msg}")
+
     if not os.path.exists(data_path):
         return {}, {}
 
     raw = load(data_path)
     if not isinstance(raw, dict):
-        warnings.warn(f"{DATA_FILE}: dropped, it isn't an object", stacklevel=2)
-        return {}, {}
+        obj_err_msg = "isn't an object"
+        if no_strict:
+            warnings.warn(f"{DATA_FILE}: dropped, {obj_err_msg}", stacklevel=2)
+            return {}, {}
+        else:
+            raise ValueError(f"{DATA_FILE}: {obj_err_msg}")
 
     paths, units = [], {}
     for metric in list_in(raw, "metrics"):
@@ -163,15 +174,22 @@ def read_data(data_path):
             units[tuple(path)] = metric["unit"]
             paths.append(tuple(path))
         else:
-            warnings.warn(f"{DATA_FILE}: dropped the invalid metric {metric!r}", stacklevel=2)
-            paths.append(None)
+            invalid_metric_msg = f"invalid metric {metric!r}"
+            if no_strict:
+                warnings.warn(f"{DATA_FILE}: dropped the {invalid_metric_msg}", stacklevel=2)
+                paths.append(None)
+            else:
+                raise ValueError(f"{DATA_FILE}: {invalid_metric_msg}")
 
     refs = {}
     for raw_ref in list_in(raw, "refs"):
-        ref = read_ref(raw_ref, paths)
-        if ref is None:
-            warnings.warn(f"{DATA_FILE}: dropped the invalid ref {raw_ref!r}", stacklevel=2)
-        elif (key := ref_key(ref)) is not None:
+        ref = read_ref(raw_ref, paths, no_strict)
+        invalid_ref_msg = f"invalid ref {raw_ref!r}"
+        if ref is None and no_strict:
+            warnings.warn(f"{DATA_FILE}: dropped the {invalid_ref_msg}", stacklevel=2)
+        elif ref is None:
+            raise ValueError(f"{DATA_FILE}: {invalid_ref_msg}")
+        elif (key := ref_key(ref, no_strict)) is not None:
             refs[key] = ref
 
     present = {p for ref in refs.values() for p in ref["columns"]}
@@ -255,10 +273,10 @@ def write_config(output_dir, config):
     write_file(os.path.join(output_dir, CONFIG_FILE), json.dumps(data, indent=2) + "\n")
 
 
-def serialize_json(output_dir, input_files, config, validators, open_prs=None):
+def serialize_json(output_dir, input_files, config, validators, open_prs=None, no_strict=False):
     os.makedirs(output_dir, exist_ok=True)
     data_path = os.path.join(output_dir, DATA_FILE)
-    units, refs = read_data(data_path)
+    units, refs = read_data(data_path, no_strict)
 
     if open_prs is not None:
         remove_closed_prs(units, refs, open_prs)
@@ -346,6 +364,11 @@ def main():
         metavar="PR",
         help="open PRs; PRs not on this list are removed from the serialized data",
     )
+    parser.add_argument(
+        "--no-strict",
+        action="store_true",
+        help="When enabled, drops malformed entries from the pre-existing data.json as opposed to failing.",
+    )
     parser.add_argument("-l", "--log-level", type=int, default=1)
     add_schema_arguments(parser)
     args = parser.parse_args()
@@ -357,7 +380,7 @@ def main():
 
     try:
         config, validators = load_setup(args)
-        serialize_json(args.output, args.inputs, config, validators, args.open_prs)
+        serialize_json(args.output, args.inputs, config, validators, args.open_prs, args.no_strict)
     except OSError as e:  # Can't write the output
         sys.exit(f"Error: {e}")
 

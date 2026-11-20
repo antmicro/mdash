@@ -45,11 +45,12 @@ def test_read_dump(tmp_path):
     assert sj.dump_data(*sj.read_data(write_json(tmp_path / "data.json", VALID))) == VALID
 
 
+@pytest.mark.parametrize("no_strict", [True, False])
 @pytest.mark.parametrize(
     "raw, expected, message",
     [
-        ([], EMPTY_DATA, "it isn't an object"),
-        ({"metrics": 1, "refs": []}, EMPTY_DATA, "dropped 'metrics'"),
+        ([], EMPTY_DATA, "isn't an object"),
+        ({"metrics": 1, "refs": []}, EMPTY_DATA, "isn't a list"),
         (
             {
                 "metrics": [{"path": ["a", "y"]}, X],
@@ -80,10 +81,15 @@ def test_read_dump(tmp_path):
         ),
     ],
 )
-def test_read_data_drops_invalid_parts(tmp_path, raw, expected, message):
+def test_read_data(tmp_path, no_strict, raw, expected, message):
     path = write_json(tmp_path / "data.json", raw)
-    with pytest.warns(UserWarning, match=message):
-        assert sj.dump_data(*sj.read_data(path)) == expected
+    exp = (
+        pytest.warns(UserWarning, match=message)
+        if no_strict
+        else pytest.raises(ValueError, match=message)
+    )
+    with exp:
+        assert sj.dump_data(*sj.read_data(path, no_strict)) == expected
 
 
 @pytest.mark.parametrize(
