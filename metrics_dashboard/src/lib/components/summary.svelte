@@ -9,7 +9,7 @@
     let { title = 'Summary', run }: { title?: string; run: Run } = $props();
 
     // Metrics and metadata fields from the config's summary
-    let rows = $derived(summaryRows(run.ref, Data, run, Data.config.summary));
+    let rows = $derived(Data === null ? [] : summaryRows(run.ref, Data, run, Data.config.summary));
 
     const cols = [
         { key: 'label', label: 'label' },

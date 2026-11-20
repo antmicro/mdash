@@ -9,8 +9,8 @@
     import { plot } from '#lib/plot.ts';
     import Summary from '#lib/components/summary.svelte';
     const axis = dateAxis();
-    const groups = groupByCategory(seriesFor(Data.main, Data, axis) ?? [], (s) => s.path, Data.config);
-    const latest = latestRuns(Data, Data.main);
+    const groups = Data === null ? [] : groupByCategory(seriesFor(Data.main, Data, axis) ?? [], (s) => s.path, Data.config);
+    const latest = Data === null ? [] : latestRuns(Data, Data.main);
 
     // Render plot only on request (expand collapsible)
     const mountPlot: Action<HTMLElement, Series<Date>> = (node, s) => {

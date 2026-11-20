@@ -7,8 +7,8 @@
     import { overviewCards, type OverviewCard } from '#lib/metrics.ts';
     import Details from '#lib/components/details.svelte';
 
-    const cards = overviewCards(Data);
-    const metricRows = Math.max(Data.config.overview?.length ?? 0, 1);
+    const cards = Data === null ? [] : overviewCards(Data);
+    const metricRows = Data === null ? 0 : Math.max(Data.config.overview?.length ?? 0, 1);
 
     let detailsCard = $state.raw<OverviewCard | null>(null);
     let detailsOpen = $state(false);
@@ -19,9 +19,9 @@
     ];
 </script>
 
-{#if cards.length}
-    <!-- All cards are the same size -->
-    <div class="overview" style:--metric-rows={metricRows} style:--card-rows={metricRows + 2}>
+<!-- All cards are the same size -->
+<div class="overview" style:--metric-rows={metricRows} style:--card-rows={metricRows + 2}>
+    {#if cards.length}
         {#each cards as card (card.key)}
             <AesirCard class="overview-card" title={card.title} titleElement="h2" description={card.description}>
                 {#snippet headerAction()}
@@ -59,10 +59,10 @@
                 {/snippet}
             </AesirCard>
         {/each}
-    </div>
-{:else}
-    <p class="empty">No runs yet.</p>
-{/if}
+    {:else}
+        <p class="empty">No runs yet.</p>
+    {/if}
+</div>
 
 {#if detailsCard}
     {#key detailsCard.key}

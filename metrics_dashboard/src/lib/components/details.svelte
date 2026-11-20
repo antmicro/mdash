@@ -23,14 +23,14 @@
     // Details of the runs of one branch or PR and configuration, opened on its latest run
     let { refKey, configuration = null, open = $bindable(false) }: { refKey: string; configuration?: Configuration; open?: boolean } = $props();
 
-    let ref = $derived(Data.refs.find((r) => r.key === refKey));
-    let runs = $derived((Data.runs.get(refKey) ?? []).filter((r) => r.configuration === configuration));
+    let ref = $derived(Data?.refs.find((r) => r.key === refKey));
+    let runs = $derived((Data?.runs.get(refKey) ?? []).filter((r) => r.configuration === configuration));
     let picked = $state.raw<Run | null>(null);
     let run = $derived(picked && picked.ref === refKey ? picked : runs[0]);
 
     let badge = $derived(pipelineBadge(run?.metadata.pipeline_status));
-    let metadata = $derived(run ? metadataRows(Data, run) : []);
-    let groups = $derived(run ? groupByCategory(runParams(Data, run), (p) => p.metric.path, Data.config) : []);
+    let metadata = $derived(Data && run ? metadataRows(Data, run) : []);
+    let groups = $derived(Data && run ? groupByCategory(runParams(Data, run), (p) => p.metric.path, Data.config) : []);
 
     const metadataColumns = [
         { key: 'label', label: 'Field' },

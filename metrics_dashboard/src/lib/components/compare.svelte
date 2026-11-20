@@ -22,10 +22,14 @@
     import Summary from '#lib/components/summary.svelte';
 
     // Runs of every ref: the main branch first, newest first within a ref
-    const refs = sortedRefs(Data).flatMap((ref) => {
-        const runs = Data.runs.get(ref.key) ?? [];
-        return runs.length ? [{ ...ref, title: refTitle(ref), runs }] : [];
-    });
+    const data = Data;
+    const refs =
+        data === null
+            ? []
+            : sortedRefs(data).flatMap((ref) => {
+                  const runs = data.runs.get(ref.key) ?? [];
+                  return runs.length ? [{ ...ref, title: refTitle(ref), runs }] : [];
+              });
     const runs = refs.flatMap((ref) => ref.runs);
     const titles = new Map(refs.map((ref) => [ref.key, ref.title]));
     const runTitle = (run: Run) => `${titles.get(run.ref)} · ${run.label}`;
@@ -43,8 +47,8 @@
     // The selection is compared upon button click
     let compared = $state.raw<{ target: Run; base: Run } | null>(null);
 
-    let diffs = $derived(compared ? diffRuns(Data, compared.base, compared.target) : []);
-    let groups = $derived(groupByCategory(diffs, (d) => d.metric.path, Data.config));
+    let diffs = $derived(Data && compared ? diffRuns(Data, compared.base, compared.target) : []);
+    let groups = $derived(Data ? groupByCategory(diffs, (d) => d.metric.path, Data.config) : []);
 
     const compColumns = [
         { key: 'metric', label: 'Metric' },
