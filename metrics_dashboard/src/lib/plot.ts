@@ -36,9 +36,9 @@ function marginLeft(values: readonly number[], { format: yFormat, ticks: yTicks 
             .ticks();
 
     const maxChars = d3.max(ticks, (t) => yFormat(t).length) ?? 0;
-    const { lg, xl } = aesirTokens();
+    const { xl } = aesirTokens();
 
-    return Math.max(xl, maxChars * CHAR_WIDTH_EM * PLOT_FONT_SIZE + lg);
+    return Math.max(xl, maxChars * CHAR_WIDTH_EM * PLOT_FONT_SIZE + xl);
 }
 
 function xTickFormat<X extends XValue>(s: Series<X>, axis: XAxis<X>): ((x: X) => string) | undefined {
@@ -50,7 +50,12 @@ function xTickFormat<X extends XValue>(s: Series<X>, axis: XAxis<X>): ((x: X) =>
     return (x) => format(x as number);
 }
 
-export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: ValueAxis): (SVGSVGElement | HTMLElement) & Plot.Plot {
+export function plot<X extends XValue>(
+    s: Series<X>,
+    axis: XAxis<X>,
+    yAxis: ValueAxis,
+    title?: string | null
+): (SVGSVGElement | HTMLElement) & Plot.Plot {
     const tickFormat = xTickFormat(s, axis);
     const { sm, md, xl, lineHeight } = aesirTokens();
     const xLabelOffset = PLOT_TICK_AREA + md;
@@ -65,14 +70,15 @@ export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: Valu
             yAxis
         ),
         marginBottom: xLabelOffset + sm,
-        marginTop: xl,
-
+        marginTop: yAxis.label === null ? 0 : xl,
+        title,
         x: {
             type: axis.scale,
             label: axis.label,
             labelOffset: xLabelOffset,
             tickSpacing: 80 * (PLOT_FONT_SIZE / 10), // 80 is Plot's default
-            tickFormat
+            tickFormat,
+            labelArrow: false
         },
 
         color: split ? { legend: true } : undefined,
@@ -83,7 +89,8 @@ export function plot<X extends XValue>(s: Series<X>, axis: XAxis<X>, yAxis: Valu
             domain: yAxis.ticks && [yAxis.ticks[0], yAxis.ticks[yAxis.ticks.length - 1]],
             ticks: yAxis.ticks,
             label: yAxis.label,
-            tickFormat: yAxis.format
+            tickFormat: yAxis.format,
+            labelArrow: false
         },
 
         style: { fontSize: `${PLOT_FONT_SIZE}px` },

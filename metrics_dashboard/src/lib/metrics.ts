@@ -115,7 +115,7 @@ export type XScale<X extends XValue> = X extends Date ? 'time' : X extends numbe
 export type XAxis<X extends XValue = XValue> = {
     // Metric used as the X axis (excluded from the series), if any
     key?: string;
-    label: string;
+    label: string | null;
     scale: XScale<X>;
     // X value of the run, null if the run can't be placed on the axis
     x: (run: Run) => X | null;
@@ -125,7 +125,7 @@ export type XAxis<X extends XValue = XValue> = {
 };
 
 export type ValueAxis = {
-    label: string;
+    label: string | null;
     unit: string;
     format: (v: number) => string;
     // Use Plot defaults if not specified
