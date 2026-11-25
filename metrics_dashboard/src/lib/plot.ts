@@ -62,13 +62,15 @@ export function plot<X extends XValue>(
     // One line per configuration, colored and with a legend if there's more than one
     const split = new Set(s.data.map((d) => d.configuration)).size > 1;
     const color = split ? 'configuration' : 'var(--ds-accent)';
+    const marginRL = marginLeft(
+        s.data.map((d) => d.param),
+        yAxis
+    );
 
     return Plot.plot({
         inset: md,
-        marginLeft: marginLeft(
-            s.data.map((d) => d.param),
-            yAxis
-        ),
+        marginLeft: marginRL,
+        marginRight: marginRL,
         marginBottom: xLabelOffset + sm,
         marginTop: yAxis.label === null ? 0 : xl,
         title,

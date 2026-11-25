@@ -137,4 +137,11 @@
         font-size: var(--ds-font-size-base);
         fill: var(--ds-foreground-muted);
     }
+
+    .chart :global(figure) {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
 </style>
