@@ -36,14 +36,11 @@ export function alignColumns(node: HTMLElement) {
         frame = requestAnimationFrame(sync);
     };
 
-    const observer = new MutationObserver(schedule);
-    observer.observe(node, { childList: true, subtree: true });
     document.fonts.ready.then(schedule);
     schedule();
 
     return {
         destroy() {
-            observer.disconnect();
             cancelAnimationFrame(frame);
         }
     };
