@@ -19,6 +19,7 @@ from pathlib import Path
 from unit_sources import join, match_unit_type
 from units import convert
 from validate_metrics import (
+    add_logging_arg,
     add_schema_arguments,
     category_paths,
     cross_check_config,
@@ -26,6 +27,7 @@ from validate_metrics import (
     load,
     load_setup,
     metadata_path,
+    setup_logging,
     target_unit,
     validate_run,
 )
@@ -35,12 +37,6 @@ CONFIG_FILE = "config.json"
 DASHBOARD_KEYS = ("main_branch", "labels", "units", "summary", "overview", "unplottable")
 
 log = logging.getLogger(__name__)
-
-
-def setup_logging(verbosity: int) -> None:
-    level = {0: logging.ERROR, 1: logging.WARNING, 2: logging.INFO}.get(verbosity, logging.DEBUG)
-    logging.basicConfig(level=level, format="%(levelname)s: %(message)s")
-    logging.captureWarnings(True)  # Captures warnings.warn-reported warnings
 
 
 def load_json_content(bytes):
@@ -369,7 +365,7 @@ def main():
         action="store_true",
         help="When enabled, drops malformed entries from the pre-existing data.json as opposed to failing.",
     )
-    parser.add_argument("-l", "--log-level", type=int, default=1)
+    add_logging_arg(parser)
     add_schema_arguments(parser)
     args = parser.parse_args()
 

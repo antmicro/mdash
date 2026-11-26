@@ -34,6 +34,22 @@ METADATA_SUFFIX = ".metadata.json"
 METADATA_PREFIX = "@"
 
 
+def add_logging_arg(parser):
+    parser.add_argument(
+        "-l",
+        "--log-level",
+        type=int,
+        default=1,
+        help="0=errors, 1=warnings (default), 2=info, 3+=debug",
+    )
+
+
+def setup_logging(verbosity: int) -> None:
+    level = {0: logging.ERROR, 1: logging.WARNING, 2: logging.INFO}.get(verbosity, logging.DEBUG)
+    logging.basicConfig(level=level, format="%(levelname)s: %(message)s")
+    logging.captureWarnings(True)  # Captures warnings.warn-reported warnings
+
+
 def load(path):
     content = {}
     try:
@@ -299,9 +315,11 @@ def main():
         help=f"metadata file (default: the metrics file name with '{METADATA_SUFFIX}')",
     )
     parser.add_argument("-c", "--config", required=True, type=Path, help="dashboard configuration")
+    add_logging_arg(parser)
     add_schema_arguments(parser)
     args = parser.parse_args()
 
+    setup_logging(args.log_level)
     config, validators = load_setup(args)
     data = load(args.file)
     metadata = load(args.metadata or metadata_path(args.file))
