@@ -8,7 +8,6 @@
     import Details from '#lib/components/details.svelte';
 
     const cards = Data === null ? [] : overviewCards(Data);
-    const metricRows = Data === null ? 0 : Math.max(Data.config.overview?.length ?? 0, 1);
 
     let detailsCard = $state.raw<OverviewCard | null>(null);
     let detailsOpen = $state(false);
@@ -20,7 +19,7 @@
 </script>
 
 <!-- All cards are the same size -->
-<div class="overview" style:--metric-rows={metricRows} style:--card-rows={metricRows + 2}>
+<div class="overview">
     {#if cards.length}
         {#each cards as card (card.key)}
             <AesirCard class="overview-card" title={card.title} titleElement="h2" description={card.description}>
@@ -83,7 +82,7 @@
 
     .overview :global(.overview-card) {
         display: grid;
-        grid-row: span var(--card-rows);
+        grid-row: span 3;
         grid-template-rows: subgrid;
         row-gap: 0;
         margin-block-end: var(--ds-spacing-10);
@@ -132,13 +131,7 @@
     }
 
     .overview-card__metrics {
-        display: grid;
-        grid-row: span var(--metric-rows);
-        grid-template-rows: subgrid;
-        row-gap: 0;
         padding-inline: var(--ds-spacing-6);
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: var(--ds-spacing-4);
         margin: 0;
         font-size: var(--ds-font-size-sm);
     }
