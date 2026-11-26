@@ -1,4 +1,4 @@
-# Metrics dashboard
+# mdash
 
 Copyright (c) 2026 [Antmicro](https://antmicro.com)
 
