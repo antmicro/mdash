@@ -67,10 +67,6 @@ def quantity(unit):
         return None
 
 
-def is_supported(unit):
-    return unit == "" or is_duration(unit) or quantity(unit) is not None
-
-
 def normalize(value, src, dst, precision=PRECISION):
     if value is None:
         return None
