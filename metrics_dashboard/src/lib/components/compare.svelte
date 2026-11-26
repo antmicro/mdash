@@ -21,15 +21,14 @@
     import RunPicker from '#lib/components/run-picker.svelte';
     import Summary from '#lib/components/summary.svelte';
 
-    // Runs of every ref: the main branch first, newest first within a ref
-    const data = Data;
-    const refs =
-        data === null
-            ? []
-            : sortedRefs(data).flatMap((ref) => {
-                  const runs = data.runs.get(ref.key) ?? [];
-                  return runs.length ? [{ ...ref, title: refTitle(ref), runs }] : [];
-              });
+    const refs = [];
+    if (Data !== null) {
+        for (const ref of sortedRefs(Data)) {
+            const runs = Data.runs.get(ref.key);
+            if (runs?.length) refs.push({ ...ref, title: refTitle(ref), runs });
+        }
+    }
+
     const runs = refs.flatMap((ref) => ref.runs);
     const titles = new Map(refs.map((ref) => [ref.key, ref.title]));
     const runTitle = (run: Run) => `${titles.get(run.ref)} · ${run.label}`;
