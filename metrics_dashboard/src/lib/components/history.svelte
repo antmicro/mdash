@@ -10,8 +10,6 @@
     import Summary from '#lib/components/summary.svelte';
 
     const axis = dateAxis();
-    // History view provides chart title only
-    axis.label = null;
     const groups = Data === null ? [] : groupByCategory(seriesFor(Data.main, Data, axis) ?? [], (s) => s.path, Data.config);
     const latest = Data === null ? [] : latestRuns(Data, Data.main);
 
@@ -25,10 +23,7 @@
                     s,
                     s.data.map((d) => d.param)
                 );
-                // History view provides chart title only
-                const title = yAxis.label;
-                yAxis.label = null;
-                node.append(plot(s, axis, yAxis, title));
+                node.append(plot(s, axis, yAxis, yAxis.label, { hideAxisLabels: true }));
             },
             { rootMargin: '25% 0px' }
         );

@@ -54,7 +54,8 @@ export function plot<X extends XValue>(
     s: Series<X>,
     axis: XAxis<X>,
     yAxis: ValueAxis,
-    title?: string | null
+    title?: string | null,
+    { hideAxisLabels = false } = {}
 ): (SVGSVGElement | HTMLElement) & Plot.Plot {
     const tickFormat = xTickFormat(s, axis);
     const { sm, md, xl, lineHeight } = aesirTokens();
@@ -66,17 +67,18 @@ export function plot<X extends XValue>(
         s.data.map((d) => d.param),
         yAxis
     );
+    const xTooltipLabel = axis.label ?? 'x';
 
     return Plot.plot({
         inset: md,
         marginLeft: marginRL,
         marginRight: marginRL,
         marginBottom: xLabelOffset + sm,
-        marginTop: yAxis.label === null ? 0 : xl,
+        marginTop: yAxis.label === null || hideAxisLabels ? 0 : xl,
         title,
         x: {
             type: axis.scale,
-            label: axis.label,
+            label: hideAxisLabels ? null : axis.label,
             labelOffset: xLabelOffset,
             tickSpacing: 80 * (PLOT_FONT_SIZE / 10), // 80 is Plot's default
             tickFormat,
@@ -90,7 +92,7 @@ export function plot<X extends XValue>(
             nice: !yAxis.ticks,
             domain: yAxis.ticks && [yAxis.ticks[0], yAxis.ticks[yAxis.ticks.length - 1]],
             ticks: yAxis.ticks,
-            label: yAxis.label,
+            label: hideAxisLabels ? null : axis.label,
             tickFormat: yAxis.format,
             labelArrow: false
         },
@@ -116,16 +118,17 @@ export function plot<X extends XValue>(
 
                 tip: {
                     format: {
-                        x: axis.tipFormat ?? tickFormat ?? true,
+                        x: false,
                         y: false,
+                        [xTooltipLabel]: axis.tipFormat ?? tickFormat ?? String,
                         Value: (v: number) => withUnit(yAxis.format(v), yAxis.unit)
                     },
                     fontSize: PLOT_FONT_SIZE,
                     lineHeight,
 
                     channels: {
+                        [xTooltipLabel]: 'x',
                         Value: 'param',
-                        Category: 'category',
                         ...(split ? { Configuration: 'configuration' } : {})
                     }
                 }
