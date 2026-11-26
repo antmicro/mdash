@@ -46,7 +46,7 @@ def test_metadata_value(key, expected):
 
 
 def test_invalid_schema(tmp_path):
-    with pytest.warns(UserWarning, match="invalid schema"):
+    with pytest.raises(ValueError, match="invalid schema"):
         vm.load_schema(write_json(tmp_path / "s.json", {"type": 5}))
 
 
@@ -78,7 +78,6 @@ def test_load_config(tmp_path):
 @pytest.mark.parametrize(
     "content, expected",
     [
-        (None, {}),  # Missing file
         ([], {}),
         ({**CONFIG.data, "labels": []}, {k: v for k, v in CONFIG.data.items() if k != "labels"}),
         (
@@ -208,6 +207,5 @@ def test_main(tmp_path, monkeypatch, explicit_metadata):
 def test_main_without_config(tmp_path, monkeypatch):
     run = write_json(tmp_path / "r.json", {"a": {"x": 1}})
     write_json(tmp_path / "r.metadata.json", run_metadata())
-    with pytest.warns(UserWarning) as record:
+    with pytest.raises(ValueError, match="Cannot read JSON"):
         assert run_main(monkeypatch, run, "-c", tmp_path / "nope.json") == 0
-    assert "Cannot read JSON" in str(record[0].message)

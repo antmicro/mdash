@@ -154,7 +154,7 @@ def read_data(data_path, no_strict=False):
     if not os.path.exists(data_path):
         return {}, {}
 
-    raw = load(data_path)
+    raw = load(data_path, no_strict)
     if not isinstance(raw, dict):
         obj_err_msg = "isn't an object"
         if no_strict:

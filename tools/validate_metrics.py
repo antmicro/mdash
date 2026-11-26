@@ -50,12 +50,16 @@ def setup_logging(verbosity: int) -> None:
     logging.captureWarnings(True)  # Captures warnings.warn-reported warnings
 
 
-def load(path):
+def load(path, no_strict=False):
     content = {}
     try:
         content = json.loads(Path(path).read_text(encoding="utf-8"))
     except Exception as e:
-        warnings.warn(f"{path}: Cannot read JSON: {e}", stacklevel=2)
+        msg = f"{path}: Cannot read JSON: {e}"
+        if no_strict:
+            warnings.warn(msg, stacklevel=2)
+        else:
+            raise ValueError(msg)
     return content
 
 
@@ -105,15 +109,18 @@ def metadata_value(metadata, key):
 
 
 # Validator of the schema, '$ref's to other schemas are resolved relative to its file
-def load_schema(path):
+def load_schema(path, no_strict=False):
     path = Path(path)
     schema = load(path)
     cls = validator_for(schema)
     try:
         cls.check_schema(schema)
     except SchemaError as e:
-        warnings.warn(f"{path}: invalid schema: {e.message}", stacklevel=2)
-        # raise ValueError(f"{path}: invalid schema: {e.message}") from e
+        msg = f"{path}: invalid schema: {e.message}"
+        if no_strict:
+            warnings.warn(msg, stacklevel=2)
+        else:
+            raise ValueError(msg) from e
     return cls(
         schema,
         registry=Registry(retrieve=lambda uri: Resource.from_contents(load(path.parent / uri))),
@@ -166,7 +173,7 @@ def load_config(path, config_validator, unit_types_validator):
     if "unit_types_file" in data:
         unit_types_path = Path(path).parent / data["unit_types_file"]
         what = f"unit types ({unit_types_path})"
-        unit_types = valid_entries(load(unit_types_path), unit_types_validator, what)
+        unit_types = valid_entries(load(unit_types_path, True), unit_types_validator, what)
     return Config(data, compile_unit_types(unit_types))
 
 
