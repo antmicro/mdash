@@ -54,8 +54,10 @@
                         onclick={() => {
                             detailsCard = card;
                             detailsOpen = true;
-                        }}>View details</AesirButton
+                        }}
                     >
+                        View details
+                    </AesirButton>
                 {/snippet}
             </AesirCard>
         {/each}

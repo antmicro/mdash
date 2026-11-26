@@ -36,8 +36,9 @@
     }}
 >
     {#snippet trigger(props)}
-        <AesirButton variant="outline" {...props} aria-label={`${label} run: ${runTitle(run)}`}
-            >{runTitle(run)}<AesirIcon name="chevron-down" /></AesirButton
-        >
+        <AesirButton variant="outline" {...props} aria-label={`${label} run: ${runTitle(run)}`}>
+            {runTitle(run)}
+            <AesirIcon name="chevron-down" />
+        </AesirButton>
     {/snippet}
 </AesirDropdown>
