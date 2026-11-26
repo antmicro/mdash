@@ -205,8 +205,7 @@ Sample GitHub Actions steps producing the metadata files, assuming the `metrics_
     done
 ```
 
-The serialized data can then be built with the serializer (see Data preparation) over
-`metrics/metrics_*/*_report.json`.
+The serialized data can then be built with the serializer (see [Data preparation](#data-preparation)) over `metrics/metrics_*/*_report.json`.
 
 The dashboard workflow takes the pipeline status as an input; the calling workflow supplies it from the job it
 gates on (`RUN` in this example):
@@ -257,6 +256,8 @@ python tools/validate_metrics.py -c sample-data/config.json sample-data/counter_
 ```
 
 ## Building the dashboard
+
+The dashboard expects serialized data `data.json` and `config.json` files in `metrics_dashboard/src/lib/data`. Refer to [Data preparation](#data-preparation) section for serialization instructions.
 
 ```sh
 cd metrics_dashboard
