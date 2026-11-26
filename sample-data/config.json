@@ -60,6 +60,7 @@
     "timing__drv__floating__pins": "DRV Floating Pins",
     "flow__warnings__count": "Flow Warnings Count",
     "flow__errors__count": "Flow Errors Count",
+    "flow__warnings__count:IFP-0028": "Flow Warnings Count (IFP-0028)",
     "flow__warnings__count:DRT-0120": "Flow Warnings Count (DRT-0120)",
     "flow__warnings__count:DRT-0349": "Flow Warnings Count (DRT-0349)",
     "flow__warnings__count:FIN-0010": "Flow Warnings Count (FIN-0010)",
