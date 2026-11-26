@@ -41,9 +41,9 @@
                     </div>
                 {/snippet}
 
-                <dl class="overview-card__metrics">
+                <div class="overview-card__metrics">
                     <AesirTable columns={cardColumns} rows={card.rows} showHeader={false} density="sm" variant="minimal" />
-                </dl>
+                </div>
 
                 {#snippet footer()}
                     <span class="overview-card__updated">Last updated: <time>{card.updated}</time></span>
