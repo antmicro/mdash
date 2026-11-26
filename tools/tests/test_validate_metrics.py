@@ -55,7 +55,10 @@ def test_invalid_schema(tmp_path):
     [
         ({**run_metadata(), "pipeline_status": 4}, r"^metadata schema: pipeline_status: 4 is not"),
         ({**run_metadata(), "is_pr": True}, r"^metadata schema: <root>: '\w+' is a required"),
-        ({**run_metadata(), "configuration": ""}, r"^metadata schema: configuration: '' should be non-empty"),
+        (
+            {**run_metadata(), "configuration": ""},
+            r"^metadata schema: configuration: '' should be non-empty",
+        ),
     ],
 )
 def test_schema_errors(metadata, message):
@@ -78,7 +81,10 @@ def test_load_config(tmp_path):
         (None, {}),  # Missing file
         ([], {}),
         ({**CONFIG.data, "labels": []}, {k: v for k, v in CONFIG.data.items() if k != "labels"}),
-        ({**CONFIG.data, "main_branch": ""}, {k: v for k, v in CONFIG.data.items() if k != "main_branch"}),
+        (
+            {**CONFIG.data, "main_branch": ""},
+            {k: v for k, v in CONFIG.data.items() if k != "main_branch"},
+        ),
         # No unit types: no unit type patterns
         ({"repository": REPOSITORY}, {"repository": REPOSITORY}),
     ],

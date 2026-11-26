@@ -8,6 +8,7 @@ UNKNOWN_UNIT = r"^Cannot convert '"
 INCOMPATIBLE_UNITS = r"^Cannot convert unit '"
 NON_NUMERIC_CONVERT = r"^Cannot convert non-numeric"
 
+
 @pytest.mark.parametrize(
     "src",
     ["1nW", "1e-9 W", "1e-9W", "10^3 pW", "10**3 pW", "0.001 uW", "nW", "1E-9 W"],
@@ -96,6 +97,7 @@ def test_missing_src_or_tgt_unit(value, src, tgt, expected):
 def test_unconvertible(value, src, tgt, message):
     with pytest.raises(ValueError, match=message):
         assert u.convert(value, src, tgt) == (None, tgt)
+
 
 @pytest.mark.parametrize(
     "value, message",

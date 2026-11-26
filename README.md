@@ -16,7 +16,7 @@ The build is a single HTML file (`build/index.html`) hostable on any static web 
 ## Prerequisites
 
 - Node.js >= 22 and npm (`engines` in `metrics_dashboard/package.json`)
-- Python >= 3.10 with the tool dependencies: `pip install -r tools/requirements.txt`
+- Python >= 3.10 with the tool dependencies: `pip install .` or `pip install ".[dev]"` to also get the development tools (pytest, black, isort)
 - For the CI generation example below: `jq` and `envsubst` (GNU gettext)
 
 ## Integration
@@ -289,6 +289,14 @@ The dashboard uses TypeScript and external linters; run checks with:
 npm run check   # svelte-check (types)
 npm run lint    # prettier + eslint
 npm test        # vitest (unit tests)
+```
+
+The Python tools have separate checks, with the dependencies from `pip install ".[dev]"` (see Prerequisites) run:
+
+```sh
+python -m pytest tools  # unit tests
+python -m black tools   # formatting
+python -m isort tools   # import order
 ```
 
 ## Layout

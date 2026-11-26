@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+
 import pytest
 import serialize_json as sj
 from helpers import REPOSITORY, VALIDATORS, run_metadata, write_config, write_json, write_run

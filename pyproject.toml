@@ -1,6 +1,28 @@
 # Copyright (c) 2026 Antmicro <www.antmicro.com>
 # SPDX-License-Identifier: Apache-2.0
 
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metrics-dashboard"
+version = "0.0.1"
+description = "Dashboard for tracking RTL-to-GDSII metrics"
+requires-python = ">=3.10"
+dependencies = [
+  "jsonschema>=4.21",
+  "pint>=0.21",
+  "pytimeparse2>=1.7",
+  "referencing>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "black==26.10.1", "isort==9.0.2"]
+
+[tool.setuptools]
+packages = []
+
 [tool.black]
 line-length = 100
 exclude = '''
@@ -19,12 +41,14 @@ exclude = '''
 
 [tool.isort]
 profile = "black"
+line_length = 100
 multi_line_output = 3
-skip = [ ".git",
-         ".gitignore",
-         ".gitmodules",
-         ".github",
-         ".pytest_cache",
-         "__pycache__",
-         "venv"
-        ]
+skip = [
+  ".git",
+  ".gitignore",
+  ".gitmodules",
+  ".github",
+  ".pytest_cache",
+  "__pycache__",
+  "venv",
+]
