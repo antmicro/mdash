@@ -23,21 +23,62 @@
 <div class="metric-tables" use:alignColumns>
     {#each groups as group (group.name)}
         <div class="subtable">
-            <h3>{group.label}</h3>
-            <AesirSeparator orientation="horizontal" />
-            {#each group.sections as section (section.key)}
-                {#if section.label}
-                    <h4>{section.label}</h4>
-                {/if}
-                <AesirTable {columns} rows={toRows(group, section)} variant="striped" density="compact" />
-            {/each}
+            <div class="subtable-header">
+                <h3>{group.label}</h3>
+                <AesirSeparator class="subtable-separator" orientation="horizontal" />
+            </div>
+            <div class="sections">
+                {#each group.sections as section (section.key)}
+                    <div class="section">
+                        {#if section.label === ''}
+                            <div class="general-info">
+                                <AesirTable {columns} rows={toRows(group, section)} variant="striped" density="compact" />
+                            </div>
+                        {:else}
+                            <h4>{section.label}</h4>
+                            <AesirTable {columns} rows={toRows(group, section)} variant="striped" density="compact" />
+                        {/if}
+                    </div>
+                {/each}
+            </div>
         </div>
     {/each}
 </div>
 
 <style>
     .subtable {
+        --section-inset: var(--ds-spacing-4);
         margin: 0 0 var(--ds-spacing-12) 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--ds-spacing-3);
+    }
+
+    .general-info {
+        background-color: var(--ds-background-secondary);
+        padding: var(--section-inset) var(--section-inset) var(--section-inset) var(--section-inset);
+        border-radius: var(--ds-radius-md);
+    }
+
+    .subtable-header h3 {
+        margin: 0;
+    }
+
+    .sections {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ds-spacing-2);
+    }
+
+    .section h4 {
+        margin: 0;
+        padding-top: var(--section-inset);
+    }
+
+    .section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--section-inset);
     }
 
     :global {

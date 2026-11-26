@@ -425,12 +425,20 @@ export function categoryLabel(config: Config, categories: readonly string[]): st
     return categories.map((c) => labelOf(config, c)).join(' > ');
 }
 
+const compareCategoryPaths = (a: readonly string[], b: readonly string[]) => {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        const c = a[i].localeCompare(b[i]);
+        if (c) return c;
+    }
+    return a.length - b.length; // parent first
+};
+
 export function groupByCategory<T>(items: readonly T[], pathOf: (item: T) => readonly string[], config: Config): Group<T>[] {
     const groups = new Map<string, Group<T> & { byKey: Map<string, Section<T>> }>();
+    const paths = new Map<Section<T>, readonly string[]>();
 
     for (const item of items) {
-        const path = pathOf(item);
-        const [name, ...rest] = path.slice(0, -1);
+        const [name = '', ...rest] = pathOf(item).slice(0, -1);
 
         let group = groups.get(name);
         if (!group) groups.set(name, (group = { name, label: labelOf(config, name), sections: [], byKey: new Map() }));
@@ -441,13 +449,19 @@ export function groupByCategory<T>(items: readonly T[], pathOf: (item: T) => rea
             section = { key, label: categoryLabel(config, rest), items: [] };
             group.byKey.set(key, section);
             group.sections.push(section);
+            paths.set(section, rest);
         }
         section.items.push(item);
     }
 
-    return [...groups.values()].map(({ name, label, sections }) => ({ name, label, sections }));
+    return [...groups.values()]
+        .sort((a, b) => (a.name === '' ? -1 : b.name === '' ? 1 : a.name.localeCompare(b.name)))
+        .map(({ name, label, sections }) => ({
+            name,
+            label,
+            sections: sections.sort((a, b) => compareCategoryPaths(paths.get(a)!, paths.get(b)!))
+        }));
 }
-
 // Series
 
 function isValidX(x: XValue | null): x is XValue {
