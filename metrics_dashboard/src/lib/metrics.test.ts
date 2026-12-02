@@ -60,3 +60,65 @@ describe('empty data', () => {
         expect(mt.latestValue(dataset, dataset.main, 'a.b')).toBeNull();
     });
 });
+
+describe('jobGrid', () => {
+    const metadata = (date: string) => ({ date, current_commit: 'abc', is_pr: false, source_branch: 'main', source_repository: 'org/repo' });
+    const dataset = mt.buildDataset(
+        {
+            metrics: [
+                { path: ['jobs', 'wf', 'a', 'status'], unit: '' },
+                { path: ['jobs', 'wf', 'a', 'url'], unit: '' },
+                { path: ['jobs', 'wf', 'a', 'duration'], unit: 's' },
+                { path: ['jobs', 'wf', 'b', 'status'], unit: '' },
+                { path: ['other', 'status'], unit: '' }
+            ],
+            refs: [
+                {
+                    kind: 'branch',
+                    name: 'main',
+                    runs: [
+                        { id: 1, metadata: metadata('2026-12-01 02:00') },
+                        { id: 2, metadata: metadata('2026-12-02 02:00') },
+                        { id: 3, metadata: metadata('2026-12-02 14:00') }
+                    ],
+                    values: [
+                        ['failed', 'passed', 'failed'],
+                        ['https://x/1', 'https://x/2', 'https://x/3'],
+                        [60, null, 30],
+                        ['passed', null, null],
+                        ['passed', 'passed', 'passed']
+                    ]
+                }
+            ]
+        },
+        { labels: {}, jobs: 'jobs' }
+    );
+    const grid = mt.jobGrid(dataset, dataset.main);
+
+    it('groups the results by day, newest first', () => {
+        expect(grid.days).toEqual(['2026-12-02', '2026-12-01']);
+        expect(grid.rows.map((r) => r.path)).toEqual([
+            ['wf', 'a'],
+            ['wf', 'b']
+        ]);
+        expect(grid.rows[0].days.map((day) => day.map((r) => [r.run.id, r.status, r.url, r.duration]))).toEqual([
+            [
+                [3, 'failed', 'https://x/3', 30],
+                [2, 'passed', 'https://x/2', undefined]
+            ],
+            [[1, 'failed', 'https://x/1', 60]]
+        ]);
+        expect(grid.rows[1].days[0]).toEqual([]);
+        expect(grid.rows[1].latest.map((r) => r.run.id)).toEqual([1]);
+    });
+
+    it('sums up the results of a day', () => {
+        expect(grid.rows.map((r) => mt.dayStatus(r.latest))).toEqual(['flaky', 'passed']);
+        expect(mt.dayStatus(grid.rows[0].days[1])).toBe('failed');
+        expect(mt.dayStatus([])).toBeNull();
+    });
+
+    it('has no jobs without the config', () => {
+        expect(mt.jobGrid({ ...dataset, config: { labels: {} } }, dataset.main)).toEqual({ days: [], rows: [] });
+    });
+});

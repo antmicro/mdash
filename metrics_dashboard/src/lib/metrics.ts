@@ -22,6 +22,8 @@ export type Config = {
     // Shown on the overview cards
     overview?: readonly string[];
     unplottable?: readonly string[];
+    // Category holding the job results
+    jobs?: string;
 };
 
 // Metrics definitions (paths and units)
@@ -665,4 +667,62 @@ export function overviewCards(dataset: Dataset): OverviewCard[] {
 export function latestValue(dataset: Dataset, ref: string, key: string): Param {
     const newest = dataset.runs.get(ref)?.[0];
     return (newest && resolve(dataset, ref, newest, key)?.value) ?? null;
+}
+
+// Jobs
+
+export type JobResult = { run: Run; status: string; url?: string; duration?: number };
+
+export type JobRow = {
+    key: string;
+    // Categories below the jobs' category, the job name at the end
+    path: readonly string[];
+    // Results of every day of the grid, newest first
+    days: JobResult[][];
+    // Results of the newest day with any
+    latest: JobResult[];
+};
+
+// Days (date part of the runs' dates) with job results, newest first
+export type JobGrid = { days: string[]; rows: JobRow[] };
+
+// Jobs are categories with a 'status' and optional 'url' and 'duration' metrics under the config's jobs category
+export function jobGrid(dataset: Dataset, ref: string): JobGrid {
+    const root = dataset.config.jobs;
+    const metrics = dataset.byKey.get(ref);
+    if (!root || !metrics) return { days: [], rows: [] };
+    const runs = dataset.runs.get(ref) ?? [];
+    const depth = root.split(SEPARATOR).length;
+    const dayOf = (run: Run) => run.metadata.date.trim().slice(0, 10);
+    const days = [...new Set(runs.map(dayOf))];
+
+    const rows = [...metrics.values()].flatMap((status) => {
+        if (status.name !== 'status' || !status.key.startsWith(root + SEPARATOR)) return [];
+        const key = status.path.slice(0, -1).join(SEPARATOR);
+        const url = metrics.get(key + SEPARATOR + 'url');
+        const duration = metrics.get(key + SEPARATOR + 'duration');
+        const results = runs.flatMap((run) => {
+            const value = valueAt(status, run.index);
+            const link = url ? valueAt(url, run.index) : null;
+            if (typeof value !== 'string') return [];
+            return [
+                {
+                    run,
+                    status: value,
+                    url: typeof link === 'string' ? link : undefined,
+                    duration: (duration && numberAt(duration, run.index)) ?? undefined
+                }
+            ];
+        });
+        const byDay = days.map((day) => results.filter((r) => dayOf(r.run) === day));
+        return [{ key, path: status.path.slice(depth, -1), days: byDay, latest: byDay.find((d) => d.length) ?? [] }];
+    });
+    return { days, rows };
+}
+
+// Status of a day's results: 'flaky' if some passed and some failed, else failed/passed if any, else the newest one
+export function dayStatus(results: readonly JobResult[]): string | null {
+    const has = (status: string) => results.some((r) => r.status === status);
+    if (has('passed') && has('failed')) return 'flaky';
+    return has('failed') ? 'failed' : has('passed') ? 'passed' : (results[0]?.status ?? null);
 }
