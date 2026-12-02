@@ -24,6 +24,7 @@ export type Config = {
     unplottable?: readonly string[];
     // Category holding the job results
     jobs?: string;
+    hidden_tabs?: readonly string[];
 };
 
 // Metrics definitions (paths and units)

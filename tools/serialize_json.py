@@ -36,7 +36,16 @@ from validate_metrics import (
 
 DATA_FILE = "data.json"
 CONFIG_FILE = "config.json"
-DASHBOARD_KEYS = ("main_branch", "labels", "units", "summary", "overview", "unplottable", "jobs")
+DASHBOARD_KEYS = (
+    "main_branch",
+    "labels",
+    "units",
+    "summary",
+    "overview",
+    "unplottable",
+    "jobs",
+    "hidden_tabs",
+)
 
 log = logging.getLogger(__name__)
 

@@ -22,9 +22,9 @@
         { label: 'Overview', value: 'overview' },
         { label: 'History', value: 'history' },
         { label: 'Compare', value: 'compare' }
-    ];
+    ].filter((tab) => !Data?.config.hidden_tabs?.includes(tab.value));
 
-    let activeTab = $state(tabs[0].value);
+    let activeTab = $state(tabs[0]?.value);
     // The initial theme is applied by index.html
     let dark = $state(document.documentElement.classList.contains('dark'));
 
@@ -45,7 +45,9 @@
 <main class="page-width">
     <header class="page-header">
         <div class="tabs-wrap">
-            <AesirTabs bind:value={activeTab} items={tabs} label="Metric views" variant="line" border />
+            {#if tabs.length > 1}
+                <AesirTabs bind:value={activeTab} items={tabs} label="Metric views" variant="line" border />
+            {/if}
         </div>
 
         <AesirButton variant="outline" size="sm" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onclick={toggleTheme}>

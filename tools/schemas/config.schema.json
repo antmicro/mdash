@@ -71,6 +71,12 @@
       "type": "string",
       "pattern": "^[^.@][^.]*(\\.[^.]+)*$"
     },
+    "hidden_tabs": {
+      "description": "Views not shown in the dashboard. The tab bar is hidden when a single view is left.",
+      "type": "array",
+      "items": { "enum": ["jobs", "overview", "history", "compare"] },
+      "uniqueItems": true
+    },
     "retention_period": {
       "description": "How long the runs are kept; counting from the build date, e.g. \"20 days\", \"2 weeks\", \"6 months\" or \"1 year\"; older runs are removed from the serialized data. All runs are kept if not set.",
       "type": "string",

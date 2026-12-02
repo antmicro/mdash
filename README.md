@@ -55,6 +55,8 @@ The configuration must be compatible with `tools/schemas/config.schema.json`. Pa
   category with a `status` metric
   (`passed`, `failed`, `canceled`, ...), an optional `url` metric linking to its log and an optional `duration`
   metric, e.g. `{"jobs": {"workflow": {"job_a": {"status": "passed", "url": "...", "duration": 61}}}}`
+- `hidden_tabs` - (optional) views not shown in the dashboard, e.g.
+  `["overview", "history", "compare"]` for a jobs-only dashboard
 - `retention_period` - (optional) how long the runs are kept, counting from the build date, e.g. `20 days`,
   `2 weeks`, `6 months` or `1 year`; the older runs are removed during serialization
 
