@@ -10,17 +10,21 @@
     import Overview from '#lib/components/overview.svelte';
     import History from '#lib/components/history.svelte';
     import Compare from '#lib/components/compare.svelte';
+    import Jobs from '#lib/components/jobs.svelte';
+    import { Data } from '#lib/data.ts';
 
     // Keep in sync with the inline script in index.html
     const THEME_STORAGE_KEY = 'aesir-html-theme';
 
+    // Jobs view only with job results configured, then it's the default one
     const tabs = [
+        ...(Data?.config.jobs ? [{ label: 'Jobs', value: 'jobs' }] : []),
         { label: 'Overview', value: 'overview' },
         { label: 'History', value: 'history' },
         { label: 'Compare', value: 'compare' }
     ];
 
-    let activeTab = $state('overview');
+    let activeTab = $state(tabs[0].value);
     // The initial theme is applied by index.html
     let dark = $state(document.documentElement.classList.contains('dark'));
 
@@ -51,7 +55,9 @@
     </header>
 
     <section class="metric-views">
-        {#if activeTab === 'compare'}
+        {#if activeTab === 'jobs'}
+            <Jobs />
+        {:else if activeTab === 'compare'}
             <Compare />
         {:else if activeTab === 'history'}
             <History />

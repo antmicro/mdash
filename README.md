@@ -48,6 +48,13 @@ The configuration must be compatible with `tools/schemas/config.schema.json`. Pa
 - `overview` - (optional) metric paths and metadata fields shown on the overview cards
 - `unplottable` - (optional) categories or metrics excluded from plotting; a bare name matches that node anywhere
   in the hierarchy, a path matches that node and everything below it
+- `jobs` - (optional) category holding CI job results, shown in the **Jobs** view as a grid of
+  jobs by day of the main branch's runs: a tile is shaded by the day's pass rate and shows the day's passed/total
+  count; a job's latest result sums up its newest day (`flaky` if it both passed and failed); a
+  tile opens the day's results with links and the job's statistics; every job is a
+  category with a `status` metric
+  (`passed`, `failed`, `canceled`, ...), an optional `url` metric linking to its log and an optional `duration`
+  metric, e.g. `{"jobs": {"workflow": {"job_a": {"status": "passed", "url": "...", "duration": 61}}}}`
 - `retention_period` - (optional) how long the runs are kept, counting from the build date, e.g. `20 days`,
   `2 weeks`, `6 months` or `1 year`; the older runs are removed during serialization
 

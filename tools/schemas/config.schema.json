@@ -66,6 +66,11 @@
         "anyOf": [{ "$ref": "#/$defs/path" }, { "$ref": "#/$defs/metadataRef" }]
       }
     },
+    "jobs": {
+      "description": "Category holding CI job results, shown in the jobs view: each job is a category with a 'status' metric ('passed', 'failed', 'canceled', ...) and an optional 'url' metric linking to its log.",
+      "type": "string",
+      "pattern": "^[^.@][^.]*(\\.[^.]+)*$"
+    },
     "retention_period": {
       "description": "How long the runs are kept; counting from the build date, e.g. \"20 days\", \"2 weeks\", \"6 months\" or \"1 year\"; older runs are removed from the serialized data. All runs are kept if not set.",
       "type": "string",
