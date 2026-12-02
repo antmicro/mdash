@@ -8,12 +8,14 @@
 #             "values": [per metric: null if the ref lacks it, else [per run: value or null]]}]}
 
 import argparse
+import calendar
 import hashlib
 import json
 import logging
 import os
 import sys
 import warnings
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from unit_sources import join, match_unit_type
@@ -207,16 +209,45 @@ def dump_data(units, refs):
     }
 
 
+# Removes the metrics no ref has
+def remove_unused_metrics(units, refs):
+    present = {p for ref in refs.values() for p in ref["columns"]}
+    for path in set(units) - present:
+        del units[path]
+
+
 # Removes the closed PRs along with the metrics only they had
 def remove_closed_prs(units, refs, open_prs):
     for key, ref in list(refs.items()):
         if ref["kind"] == "pr" and ref["number"] not in open_prs:
             del refs[key]
             print(f"Removed {ref_name(ref)}: not open", file=sys.stderr)
+    remove_unused_metrics(units, refs)
 
-    present = {p for ref in refs.values() for p in ref["columns"]}
-    for path in set(units) - present:
-        del units[path]
+
+# Keeps the runs (by the date part of their date) within the retention period ("N days",
+# "N weeks", "N months" or "N years") before today, along with the metrics they have
+def remove_old_runs(units, refs, retention_period):
+    count, unit = retention_period.split()
+    count, unit = int(count), unit.removesuffix("s")
+    today = datetime.now(timezone.utc).date()
+    if unit in ("day", "week"):
+        oldest = today - timedelta(days=count * (7 if unit == "week" else 1))
+    else:
+        year, month = divmod(
+            today.year * 12 + today.month - 1 - count * (12 if unit == "year" else 1), 12
+        )
+        oldest = date(year, month + 1, min(today.day, calendar.monthrange(year, month + 1)[1]))
+    for ref in refs.values():
+        days = [run["metadata"]["date"][:10] for run in ref["runs"]]
+        kept = [i for i, day in enumerate(days) if day > oldest.isoformat()]
+        if len(kept) == len(days):
+            continue
+        print(f"Removed {len(days) - len(kept)} old run(s) of {ref_name(ref)}", file=sys.stderr)
+        ref["runs"] = [ref["runs"][i] for i in kept]
+        columns = {p: [c[i] for i in kept] for p, c in ref["columns"].items()}
+        ref["columns"] = {p: c for p, c in columns.items() if any(v is not None for v in c)}
+    remove_unused_metrics(units, refs)
 
 
 # Converts the serialized data to the config's target units
@@ -320,6 +351,9 @@ def serialize_json(output_dir, input_files, config, validators, open_prs=None, n
         for path, column in columns.items():
             column.append(values[path][0] if path in values else None)
         num_new_runs += 1
+
+    if "retention_period" in config.data:
+        remove_old_runs(units, refs, config.data["retention_period"])
 
     check_paths(units)
 

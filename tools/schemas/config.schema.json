@@ -66,6 +66,11 @@
         "anyOf": [{ "$ref": "#/$defs/path" }, { "$ref": "#/$defs/metadataRef" }]
       }
     },
+    "retention_period": {
+      "description": "How long the runs are kept; counting from the build date, e.g. \"20 days\", \"2 weeks\", \"6 months\" or \"1 year\"; older runs are removed from the serialized data. All runs are kept if not set.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]* (day|week|month|year)s?$"
+    },
     "unplottable": {
       "description": "Categories or metrics excluded from plotting: a bare name matches the node anywhere in the hierarchy, a path matches that node (and everything below it).",
       "type": "array",

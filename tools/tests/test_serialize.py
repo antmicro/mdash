@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import serialize_json as sj
@@ -227,3 +228,39 @@ def test_metric_and_category_clash(tmp_path):
     r2 = make_run(tmp_path, "r2", {"x": {"y": 2}})
     with pytest.warns(UserWarning, match="'a.x' is both a metric and a category"):
         serialize(tmp_path, [r1, r2])
+
+
+@pytest.mark.parametrize("already_serialized", [False, True])
+# The age in days of a run just out of the period
+@pytest.mark.parametrize(
+    "period, removed_age", [("3 days", 3), ("1 week", 7), ("1 month", 32), ("1 year", 400)]
+)
+def test_only_runs_within_retention_period_are_kept(
+    tmp_path, monkeypatch, already_serialized, period, removed_age
+):
+    today = datetime.now(timezone.utc).date()
+
+    def run(name, a, age, time):
+        metrics = {"a": a, "units": {"time": "s"}}
+        date = f"{today - timedelta(days=age)} {time}"
+        return write_run(tmp_path / "in", name, metrics, {**run_metadata(), "date": date})
+
+    runs = [
+        run("r0", {"y": 1}, removed_age, "02:00"),
+        run("r1", {"x": 2}, 2, "02:00"),
+        run("r2", {"x": 3}, 2, "14:00"),
+        run("r3", {"x": 4}, 0, "02:00"),
+    ]
+    if already_serialized:
+        serialize(tmp_path, runs)
+        runs = []
+    monkeypatch.setitem(CONFIG.data, "retention_period", period)
+    data = serialize(tmp_path, runs)
+    # The metric of the removed run only is removed too
+    assert data["metrics"] == [{"path": ["a", "x"], "unit": "s"}]
+    assert [r["metadata"]["date"][11:] for r in data["refs"][0]["runs"]] == [
+        "02:00",
+        "14:00",
+        "02:00",
+    ]
+    assert data["refs"][0]["values"] == [[2, 3, 4]]

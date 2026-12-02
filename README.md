@@ -48,6 +48,8 @@ The configuration must be compatible with `tools/schemas/config.schema.json`. Pa
 - `overview` - (optional) metric paths and metadata fields shown on the overview cards
 - `unplottable` - (optional) categories or metrics excluded from plotting; a bare name matches that node anywhere
   in the hierarchy, a path matches that node and everything below it
+- `retention_period` - (optional) how long the runs are kept, counting from the build date, e.g. `20 days`,
+  `2 weeks`, `6 months` or `1 year`; the older runs are removed during serialization
 
 ### Metrics & metadata
 
