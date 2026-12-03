@@ -25,6 +25,7 @@ export type Config = {
     // Category holding the job results
     jobs?: string;
     hidden_tabs?: readonly string[];
+    title?: string;
 };
 
 // Metrics definitions (paths and units)

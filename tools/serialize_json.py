@@ -45,6 +45,7 @@ DASHBOARD_KEYS = (
     "unplottable",
     "jobs",
     "hidden_tabs",
+    "title",
 )
 
 log = logging.getLogger(__name__)

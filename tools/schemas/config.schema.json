@@ -71,6 +71,10 @@
       "type": "string",
       "pattern": "^[^.@][^.]*(\\.[^.]+)*$"
     },
+    "title": {
+      "description": "Title of the dashboard's page, 'RTL to GDSII metrics' if not set.",
+      "type": "string"
+    },
     "hidden_tabs": {
       "description": "Views not shown in the dashboard. The tab bar is hidden when a single view is left.",
       "type": "array",

@@ -42,6 +42,13 @@
     }
 </script>
 
+<!-- The default title is set in index.html -->
+<svelte:head>
+    {#if Data?.config.title}
+        <title>{Data.config.title}</title>
+    {/if}
+</svelte:head>
+
 <main class="page-width">
     <header class="page-header">
         <div class="tabs-wrap">
