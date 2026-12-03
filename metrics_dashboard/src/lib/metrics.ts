@@ -387,7 +387,6 @@ export function dateAxis(): XAxis<Date> {
         label: 'Run date',
         scale: 'time',
         x: (run) => run.date,
-        tickFormat: timeFormat('%b %Y'),
         tipFormat: timeFormat('%Y-%m-%d %H:%M')
     };
 }
