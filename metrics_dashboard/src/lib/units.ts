@@ -58,6 +58,8 @@ function numberFormat(values: readonly number[]): (v: number) => string {
 export type DisplayScale = {
     unit: string;
     format: (v: number) => string;
+    // Value in the display unit is the value times the factor
+    factor: number;
 };
 
 // Align to the largest value
@@ -65,7 +67,7 @@ export function displayScale(unit: string, values: readonly number[]): DisplaySc
     const si = parseSiUnit(unit);
     const maxAbs = max(values, (v) => (Number.isFinite(v) ? Math.abs(v) : NaN)) ?? 0;
     if (!si || maxAbs === 0) {
-        return { unit: displayUnitText(unit), format: numberFormat(values) };
+        return { unit: displayUnitText(unit), format: numberFormat(values), factor: 1 };
     }
 
     // The prefix that puts the largest value in [1, 1000^power)
@@ -74,7 +76,7 @@ export function displayScale(unit: string, values: readonly number[]): DisplaySc
     const factor = 10 ** ((si.exponent - exponent) * si.power);
     const scaled = values.map((v) => v * factor);
     const formatNumber = numberFormat(scaled);
-    return { unit: siUnitText({ ...si, exponent }), format: (v) => formatNumber(v * factor) };
+    return { unit: siUnitText({ ...si, exponent }), format: (v) => formatNumber(v * factor), factor };
 }
 
 export function withUnit(text: string, unit: string): string {

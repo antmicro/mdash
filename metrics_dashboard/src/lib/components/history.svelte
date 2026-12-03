@@ -3,27 +3,24 @@
 
 <script lang="ts">
     import type { Action } from 'svelte/action';
-    import { AesirCollapsible } from '#lib/aesir/src/index.js';
+    import { SvelteSet } from 'svelte/reactivity';
+    import { AesirChart, AesirCollapsible } from '#lib/aesir/src/index.js';
     import { Data } from '#lib/data.ts';
-    import { dateAxis, groupByCategory, latestRuns, seriesFor, valueAxis, type Series } from '#lib/metrics.ts';
-    import { plot } from '#lib/plot.ts';
+    import { dateAxis, groupByCategory, latestRuns, seriesFor, valueAxis } from '#lib/metrics.ts';
+    import { withUnit } from '#lib/units.ts';
     import Summary from '#lib/components/summary.svelte';
 
-    const axis = dateAxis();
-    const groups = Data === null ? [] : groupByCategory(seriesFor(Data.main, Data, axis) ?? [], (s) => s.path, Data.config);
+    const groups = Data === null ? [] : groupByCategory(seriesFor(Data.main, Data, dateAxis()) ?? [], (s) => s.path, Data.config);
     const latest = Data === null ? [] : latestRuns(Data, Data.main);
 
-    // Render plot only on request (expand collapsible)
-    const mountPlot: Action<HTMLElement, Series<Date>> = (node, s) => {
+    // Plots are drawn once they scroll into view (their group is expanded)
+    const shown = new SvelteSet<string>();
+    const onVisible: Action<HTMLElement, () => void> = (node, show) => {
         const observer = new IntersectionObserver(
             (entries) => {
                 if (!entries.some((e) => e.isIntersecting)) return;
                 observer.disconnect();
-                const yAxis = valueAxis(
-                    s,
-                    s.data.map((d) => d.param)
-                );
-                node.append(plot(s, axis, yAxis, yAxis.label, { hideAxisLabels: true }));
+                show();
             },
             { rootMargin: '25% 0px' }
         );
@@ -53,7 +50,26 @@
                         {/if}
                         <div class="chart-grid">
                             {#each section.items as s (s.key)}
-                                <div class="chart" use:mountPlot={s}></div>
+                                <div class="chart" use:onVisible={() => shown.add(s.key)}>
+                                    {#if shown.has(s.key)}
+                                        {@const yAxis = valueAxis(
+                                            s,
+                                            s.data.map((d) => d.param)
+                                        )}
+                                        <!-- The ticks show the values in the axis' display unit, the tooltip formats the raw value -->
+                                        <AesirChart
+                                            type="area"
+                                            curve="monotone"
+                                            data={s.data.map((d) => ({ date: d.x, value: d.param, configuration: d.configuration }))}
+                                            x="date"
+                                            seriesKey={new Set(s.data.map((d) => d.configuration)).size > 1 ? 'configuration' : undefined}
+                                            label={s.label}
+                                            axisLabel={yAxis.label ?? undefined}
+                                            scale={1 / yAxis.factor}
+                                            formatValue={(v) => withUnit(yAxis.format(v), yAxis.unit)}
+                                        />
+                                    {/if}
+                                </div>
                             {/each}
                         </div>
                     </section>
@@ -104,39 +120,8 @@
         grid-template-columns: repeat(auto-fill, minmax(min(var(--ds-sizing-xl), 100%), 1fr));
     }
 
-    .chart-grid :global(svg) {
-        max-width: 100%;
-        height: auto;
-        /* Plot's tooltip defaults to a white box */
-        --plot-background: var(--ds-background);
-    }
-
-    .chart :global(h2) {
-        font-size: var(--ds-font-size-base);
-        font-weight: var(--ds-font-weight-normal);
-        text-align: center;
-    }
-
-    .chart :global(h3) {
-        font-size: var(--ds-font-size-lg);
-        text-align: center;
-    }
-
-    .chart :global([aria-label='x-axis label']),
-    .chart :global([aria-label='y-axis label']) {
-        font-size: var(--ds-font-size-xl);
-    }
-
-    .chart :global([aria-label='x-axis tick label']),
-    .chart :global([aria-label='y-axis tick label']) {
-        font-size: var(--ds-font-size-base);
-        fill: var(--ds-foreground-muted);
-    }
-
-    .chart :global(figure) {
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+    /* The placeholder of a plot not drawn yet takes its place */
+    .chart {
+        min-height: var(--ds-spacing-64);
     }
 </style>

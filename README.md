@@ -332,7 +332,6 @@ python -m isort tools   # import order
     - `lib/` - sources for the page views, data processing, plotting
       - `data/` - directory where the generated `data.json` and `config.json` are expected
       - `metrics.ts` - importing the serialized metrics & config, mapping and preparing structures for easier plotting and lookups
-      - `plot.ts` - logic for the charts (Observable Plot, with d3 for scales)
       - `units.ts` - logic for handling the units (formatting, scaling)
       - `data.ts` - metrics loader; handles missing data, builds the dataset for plotting
       - `aesir.ts` - column alignment for the tables of the comparison and details views (used by `metric-tables.svelte`)

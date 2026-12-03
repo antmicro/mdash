@@ -3,7 +3,7 @@
 
 // Metrics: types, parsing, formatting, grouping, diff
 
-import { format, timeFormat, timeParse } from 'd3';
+import { format, timeParse } from 'd3';
 import { displayScale, displayUnitText, withUnit } from '#lib/units.ts';
 
 // Types
@@ -123,17 +123,14 @@ export type XAxis<X extends XValue = XValue> = {
     scale: XScale<X>;
     // X value of the run, null if the run can't be placed on the axis
     x: (run: Run) => X | null;
-    // Use Plot defaults if not specified
-    tickFormat?: (x: X) => string;
-    tipFormat?: (x: X) => string;
 };
 
 export type ValueAxis = {
     label: string | null;
     unit: string;
     format: (v: number) => string;
-    // Use Plot defaults if not specified
-    ticks?: number[];
+    // Value in the display unit of the axis is the value times the factor
+    factor: number;
 };
 
 export type Configuration = string | null;
@@ -305,38 +302,6 @@ export function formatDuration(seconds: number): string {
     return days ? `${sign}${days}d ${pad2(hours)}:${clock}` : `${sign}${hours}:${clock}`;
 }
 
-export function durationTicks(values: readonly number[], count = 5): number[] {
-    const min = 60;
-    const hour = 60 * min;
-    const day = 24 * hour;
-    const week = 7 * day;
-
-    // Tick steps that land on round durations: [unit, multipliers]
-    const stepsByUnit: [number, number[]][] = [
-        [1, [1, 2, 5, 10, 15, 30]],
-        [min, [1, 2, 5, 10, 15, 30]],
-        [hour, [1, 2, 3, 6, 12]],
-        [day, [1, 2]],
-        [week, [1]]
-    ];
-
-    const durationSteps = stepsByUnit.flatMap(([unit, multipliers]) => multipliers.map((m) => m * unit));
-
-    const lo = Math.min(...values);
-    const hi = Math.max(...values);
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
-
-    const span = hi - lo;
-    const step = durationSteps.find((s) => span / s <= count) ?? Math.ceil(span / count / week) * week;
-    // First tick at or below lo
-    const first = Math.floor(lo / step) * step;
-    // Last tick at or above hi
-    const last = Math.max(Math.ceil(hi / step) * step, first + step);
-    const ticks = [];
-    for (let t = first; t <= last; t += step) ticks.push(t);
-    return ticks;
-}
-
 export function displayUnit(unit: string): string {
     return isDuration(unit) ? '' : displayUnitText(unit);
 }
@@ -367,9 +332,14 @@ export function formatParam(value: Param, unit: string): string {
 }
 
 export function valueAxis(metric: Pick<Metric, 'label' | 'unit'>, values: readonly number[]): ValueAxis {
-    if (isDuration(metric.unit)) return { label: axisLabel(metric), unit: '', format: formatDuration, ticks: durationTicks(values) };
+    // Durations in seconds, minutes or hours, by the largest one
+    if (isDuration(metric.unit)) {
+        const longest = Math.max(...values.map(Math.abs));
+        const [unit, seconds] = longest >= 2 * 3600 ? ['h', 3600] : longest >= 2 * 60 ? ['min', 60] : ['s', 1];
+        return { label: `${metric.label} [${unit}]`, unit: '', format: formatDuration, factor: 1 / seconds };
+    }
     const scale = displayScale(metric.unit, values);
-    return { label: scale.unit ? `${metric.label} [${scale.unit}]` : metric.label, unit: scale.unit, format: scale.format };
+    return { label: scale.unit ? `${metric.label} [${scale.unit}]` : metric.label, unit: scale.unit, format: scale.format, factor: scale.factor };
 }
 
 export function formatDiff(base: number, target: number): string {
@@ -386,8 +356,7 @@ export function dateAxis(): XAxis<Date> {
     return {
         label: 'Run date',
         scale: 'time',
-        x: (run) => run.date,
-        tipFormat: timeFormat('%Y-%m-%d %H:%M')
+        x: (run) => run.date
     };
 }
 
