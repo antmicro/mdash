@@ -4,7 +4,16 @@
 <script lang="ts">
     import { tick } from 'svelte';
     import { SvelteSet } from 'svelte/reactivity';
-    import { AesirBadge, AesirButton, AesirCollapsible, AesirDialog, AesirIcon, AesirInput, AesirSwitch, AesirTable } from '#lib/aesir/src/index.js';
+    import {
+        AesirAutocompleteBox,
+        AesirBadge,
+        AesirButton,
+        AesirCollapsible,
+        AesirDialog,
+        AesirIcon,
+        AesirSwitch,
+        AesirTable
+    } from '#lib/aesir/src/index.js';
     import { Data } from '#lib/data.ts';
     import {
         dayStatus,
@@ -31,6 +40,8 @@
         const timer = setTimeout(() => (filter = query), 500);
         return () => clearTimeout(timer);
     });
+    // Searched and completed by the path below the jobs' category
+    const jobName = (row: JobRow) => row.path.join(' > ');
     let failingOnly = $state(false);
     // Groups open, kept while the filters hide them; only their tables are rendered
     const opened = new SvelteSet<string>();
@@ -49,7 +60,7 @@
                   rows.filter(
                       (r) =>
                           (!failingOnly || ['failed', 'flaky'].includes(dayStatus(r.latest) ?? '')) &&
-                          r.key.toLowerCase().includes(filter.trim().toLowerCase())
+                          jobName(r).toLowerCase().includes(filter.trim().toLowerCase())
                   ),
                   (r) => r.path,
                   Data.config
@@ -151,7 +162,14 @@
 <div class="jobs" style:--grid-width={gridWidth} onclickcapture={(e) => e.timeStamp < settled && (e.preventDefault(), e.stopPropagation())}>
     {#if rows.length}
         <div class="jobs__toolbar">
-            <AesirInput class="jobs__search" bind:value={search} placeholder="Search jobs" aria-label="Search jobs" size="sm" />
+            <AesirAutocompleteBox
+                class="jobs__search"
+                bind:query={search}
+                options={rows.map(jobName)}
+                label=""
+                placeholder="Search jobs"
+                emptyText="No jobs match."
+            />
             <AesirSwitch bind:checked={failingOnly} onchange={settle} label="Failing only" />
             <span class="empty">{rows.length} jobs, {latestCount('failed')} failed and {latestCount('flaky')} flaky on their latest day</span>
         </div>
@@ -275,7 +293,21 @@
 
     .jobs__toolbar :global(.jobs__search) {
         flex: 1 1 auto;
-        max-width: var(--ds-sizing-sm);
+        max-width: var(--ds-sizing-xl);
+    }
+
+    /* Completions have a fixed height, long job names are cut at the start, as their ends tell them apart */
+    :global(.autocomplete-box__list button span) {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        direction: rtl;
+        text-align: left;
+    }
+
+    /* Keeps the trailing punctuation at the end in the right-to-left box */
+    :global(.autocomplete-box__list button span)::after {
+        content: '\200E';
     }
 
     /* Job names stay in view while scrolling through the days */
