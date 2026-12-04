@@ -57,10 +57,13 @@
             {/if}
         </div>
 
-        <AesirButton variant="outline" size="sm" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onclick={toggleTheme}>
-            <AesirIcon name={dark ? 'sun' : 'moon'} size="16" />
-            <span>{dark ? 'Light' : 'Dark'}</span>
-        </AesirButton>
+        <div class="header-actions">
+            <span class="generated">Generated {__BUILD_DATE__} UTC</span>
+            <AesirButton variant="outline" size="sm" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onclick={toggleTheme}>
+                <AesirIcon name={dark ? 'sun' : 'moon'} size="16" />
+                <span>{dark ? 'Light' : 'Dark'}</span>
+            </AesirButton>
+        </div>
     </header>
 
     <section class="metric-views">
@@ -130,6 +133,17 @@
 
     .tabs-wrap {
         flex: 0 0 auto;
+    }
+
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--ds-spacing-3);
+    }
+
+    .generated {
+        color: var(--ds-foreground-muted);
+        font-size: var(--ds-font-size-sm);
     }
 
     .metric-views {

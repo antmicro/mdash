@@ -8,6 +8,10 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig({
     base: './',
     plugins: [svelte(), viteSingleFile()],
+    define: {
+        // Shown in the page's header, in the runs' date format
+        __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' '))
+    },
     build: {
         outDir: 'build'
     },
